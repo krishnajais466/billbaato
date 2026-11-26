@@ -1,0 +1,9 @@
+# Private files — never pushed to GitHub. The repo stays public,
+# only these files stay on your own computer.
+.env
+.env.local
+.env.*.local
+
+# firebase-config.js is generated from .env (run: node generate-config.js)
+# so the real key is never in the repo. The template is firebase-config.template.js.
+firebase-config.js

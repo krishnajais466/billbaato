@@ -58,12 +58,19 @@ Summary, plus a light mode and big animations throughout.
   listing). `verifyUpiId` (Cashfree VPA check) is kept for reference only
   — payment entry was removed, so nothing calls it.
 
-## Firebase — wired in, real config
-`firebase-config.js` is the original config (project `billbaato`), copied
-unchanged from Krishna's files. Firebase web keys are public identifiers,
-not secrets — the real protection is Auth + Firestore rules (below).
-**Do not paste service-account keys or Cashfree secrets anywhere in this
-folder.** Cashfree keys go in Functions env config only.
+## Firebase — setup with .env (private)
+The Firebase values live in `.env` — a private file that is never pushed
+to GitHub (it is in `.gitignore`, and the repo stays public). To run the
+app from a fresh copy of this repo:
+1. Copy `.env.example` to `.env` and fill in your Firebase values.
+2. Run `node generate-config.js` — this creates `firebase-config.js`
+   from `.env` and `firebase-config.template.js`.
+3. Open `index.html` (or deploy the folder). `firebase-config.js` is
+   also in `.gitignore`, so the real key never goes to GitHub.
+Firebase web keys are public identifiers, not secrets — the real
+protection is Auth + Firestore rules (below). **Do not paste
+service-account keys or Cashfree secrets anywhere in this folder.**
+Cashfree keys go in Functions env config only.
 
 ## Design
 Premium dark-green theme: near-black green background, glass cards, gold

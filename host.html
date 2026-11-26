@@ -818,9 +818,17 @@
         if (!data || !Array.isArray(data.items) || !data.items.length) return null;
         // Price from Gemini is the LINE TOTAL (unit x qty) — see the prompt
         // in scan-receipt.js. Do not multiply by qty again.
-        return data.items
+        const scanned = data.items
           .filter((it) => it && it.name && Number(it.price) > 0)
           .map((it) => ({ name: String(it.name).slice(0, 60), price: Number(it.price), category: "food" }));
+        // 26 Nov 2026: add tax as its own line so the total matches the
+        // printed total. E.g. Bhagini: items sum ₹3,000, Gemini total
+        // ₹3,150, so add "Tax (CGST + SGST)" ₹150. No tax field = no line.
+        const itemsSum = scanned.reduce((a, b) => a + b.price, 0);
+        const grandTotal = Number(data.total) || 0;
+        const tax = Math.round((grandTotal - itemsSum) * 100) / 100;
+        if (tax > 0 && tax < itemsSum) scanned.push({ name: "Tax (CGST + SGST)", price: tax, category: "tax" });
+        return scanned;
       } catch {
         window.__geminiError = "gemini-network";
         return null; // any Gemini problem — fall back to Tesseract

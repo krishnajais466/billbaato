@@ -792,6 +792,41 @@
       } catch { return source; }
     }
 
+    // ---- Gemini receipt scan (26 Nov 2026, free tier) ----
+    // Tries Gemini first: it reads messy Indian bills (CGST/SGST, service
+    // charge) far better than plain OCR and returns items as JSON.
+    // The key is NOT in this page — the Netlify Function
+    // /.netlify/functions/scan-receipt reads GEMINI_API_KEY from the
+    // Netlify environment. If Gemini is not set up, or it fails, or the
+    // free daily limit is hit, this returns null and the page falls back
+    // to the on-device Tesseract reader below. Nothing is charged.
+    async function scanWithGemini(source) {
+      try {
+        const small = await shrinkImageForOcr(source);
+        if (!(small instanceof Blob)) return null;
+        const base64 = await new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = () => resolve(String(reader.result || "").split(",")[1] || "");
+          reader.onerror = () => reject(new Error("read-failed"));
+          reader.readAsDataURL(small);
+        });
+        if (!base64) return null;
+        const resp = await fetch("/.netlify/functions/scan-receipt", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ imageBase64: base64, mimeType: small.type || "image/jpeg" }),
+        });
+        if (!resp.ok) return null; // 501 = not set up, 429 = free limit hit — fall back
+        const data = await resp.json();
+        if (!data || !Array.isArray(data.items) || !data.items.length) return null;
+        return data.items
+          .filter((it) => it && it.name && it.price > 0)
+          .map((it) => ({ name: String(it.name).slice(0, 60), price: Number(it.price), category: "food" }));
+      } catch {
+        return null; // any Gemini problem — fall back to Tesseract
+      }
+    }
+
     async function runOcr(source, sourceName) {
       const loader = document.getElementById('ocrLoader');
       const scanPreview = document.getElementById('scanPreview');
@@ -809,6 +844,16 @@
       ocrSetProgress(0, ocrWorkerReady ? 'Reading your bill… 0%' : 'Loading the bill reader… 0%');
       loader.classList.remove('hidden');
       try {
+        // Gemini first — fast and accurate on Indian bills. If it reads
+        // items, use them and skip the slow Tesseract download entirely.
+        ocrSetProgress(10, 'Reading your bill…');
+        const geminiItems = await scanWithGemini(source);
+        if (geminiItems && geminiItems.length) {
+          items = geminiItems.slice(0, 100);
+          renderItems();
+          showMsg(msgBox, `${geminiItems.length} item(s) read from the receipt. Check them, then create your bill.`, 'ok');
+          return;
+        }
         if (typeof Tesseract === 'undefined') {
           showMsg(msgBox, 'The receipt reader did not load. Check your connection, reload the page and try again — or add items by hand.');
           return;

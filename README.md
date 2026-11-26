@@ -72,6 +72,20 @@ protection is Auth + Firestore rules (below). **Do not paste
 service-account keys or Cashfree secrets anywhere in this folder.**
 Cashfree keys go in Functions env config only.
 
+## Receipt scan — Gemini first, Tesseract as backup
+Scanning a receipt photo tries Gemini first (free tier, Google AI Studio,
+model `gemini-3.5-flash-lite`): it reads Indian bills — items, CGST/SGST,
+service charge, total — and returns them as JSON. If Gemini is not set
+up, fails, or hits its free daily limit, the page falls back to the
+on-device Tesseract reader (`vendor/tesseract/`), so scanning still works.
+Setup (free, no card):
+1. Go to https://aistudio.google.com/api-keys and create a free API key.
+2. In Netlify: Site settings > Environment variables > Add `GEMINI_API_KEY`
+   with that key (and optionally `GEMINI_MODEL`). Never put the key in the
+   code, in `.env` on GitHub, or in chat — `.env` is gitignored.
+3. Redeploy the site. The Function lives in `netlify/functions/scan-receipt.js`
+   and reads the key only from Netlify's environment.
+
 ## Design
 Premium dark-green theme: near-black green background, glass cards, gold
 ₹ accents, Plus Jakarta Sans. The **interactive 3D golden rupee coin**

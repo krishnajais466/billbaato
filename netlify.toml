@@ -1,3 +1,9 @@
+# BillBaato — Netlify Functions live in netlify/functions/.
+# scan-receipt.js reads GEMINI_API_KEY from Netlify environment variables —
+# the key is never in the code or in GitHub.
+[functions]
+  directory = "netlify/functions"
+
 # BillBaato — security headers for Netlify (applies when served by Netlify).
 #
 # 404 handling: Netlify automatically serves the 404.html file at the site

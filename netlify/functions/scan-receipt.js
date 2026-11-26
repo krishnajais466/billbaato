@@ -1,0 +1,114 @@
+// BillBaato — receipt scan with Gemini (free tier, Google AI Studio).
+// The API key is NEVER in this file or in the frontend. It lives in the
+// Netlify environment variable GEMINI_API_KEY (Site settings > Environment
+// variables). Locally, put it in .env — .env is gitignored, never pushed.
+// Model: gemini-3.5-flash-lite (live since 21 Jul 2026; Gemini 2.5 Flash
+// routes to it from 1 Dec 2026). Override with GEMINI_MODEL if needed.
+// If the key is not set, this returns 501 and the frontend falls back to
+// the on-device Tesseract reader in host.html.
+const MODEL = process.env.GEMINI_MODEL || "gemini-3.5-flash-lite";
+const MAX_BYTES = 4 * 1024 * 1024; // Gemini image input, keep receipts small
+
+const PROMPT = [
+  "Read this Indian restaurant / cafe receipt photo and return ONLY structured JSON.",
+  "Extract every food/drink line item with its name, quantity (default 1) and price in rupees.",
+  "Also extract: merchant name, bill date if printed, subtotal, CGST, SGST, service charge,",
+  "discount, and grand total — use 0 when a field is not printed, never guess a number.",
+  "Do not include tax or service charge as line items. Do not add items that are not on the receipt.",
+  "Return JSON in exactly this shape:",
+  '{"merchant":"","date":"","items":[{"name":"","qty":1,"price":0}],"subtotal":0,"cgst":0,"sgst":0,"service_charge":0,"discount":0,"total":0}',
+].join(" ");
+
+function json(statusCode, obj) {
+  return { statusCode, headers: { "Content-Type": "application/json" }, body: JSON.stringify(obj) };
+}
+
+function parseGeminiText(text) {
+  // Gemini with responseMimeType application/json should return pure JSON,
+  // but strip markdown fences if they appear.
+  const clean = String(text || "").trim().replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/i, "").trim();
+  const parsed = JSON.parse(clean);
+  const items = Array.isArray(parsed.items) ? parsed.items : [];
+  const num = (v) => {
+    const n = Number(v);
+    return Number.isFinite(n) && n >= 0 ? Math.round(n * 100) / 100 : 0;
+  };
+  return {
+    merchant: typeof parsed.merchant === "string" ? parsed.merchant.slice(0, 80) : "",
+    date: typeof parsed.date === "string" ? parsed.date.slice(0, 20) : "",
+    items: items
+      .filter((it) => it && typeof it.name === "string" && it.name.trim().length > 1)
+      .slice(0, 100)
+      .map((it) => ({
+        name: it.name.trim().replace(/[^\w\s&.'-]/g, "").slice(0, 60),
+        qty: Number.isFinite(Number(it.qty)) && Number(it.qty) > 0 ? Math.round(Number(it.qty)) : 1,
+        price: num(it.price),
+      }))
+      .filter((it) => it.price > 0),
+    subtotal: num(parsed.subtotal),
+    cgst: num(parsed.cgst),
+    sgst: num(parsed.sgst),
+    service_charge: num(parsed.service_charge),
+    discount: num(parsed.discount),
+    total: num(parsed.total),
+  };
+}
+
+exports.handler = async (event) => {
+  if (event.httpMethod !== "POST") return json(405, { error: "method-not-allowed" });
+  const apiKey = process.env.GEMINI_API_KEY;
+  if (!apiKey) return json(501, { error: "gemini-not-configured" });
+
+  let body;
+  try {
+    body = JSON.parse(event.body || "{}");
+  } catch {
+    return json(400, { error: "bad-request" });
+  }
+  const imageBase64 = typeof body.imageBase64 === "string" ? body.imageBase64 : "";
+  const mimeType = typeof body.mimeType === "string" ? body.mimeType : "image/jpeg";
+  if (!imageBase64 || !/^image\/(jpeg|png|webp)$/.test(mimeType)) {
+    return json(400, { error: "need-image" });
+  }
+  // Rough base64 size check (4 base64 chars ~= 3 bytes).
+  if (imageBase64.length * 0.75 > MAX_BYTES) return json(413, { error: "image-too-large" });
+
+  const url = `https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent?key=${encodeURIComponent(apiKey)}`;
+  let resp;
+  try {
+    resp = await fetch(url, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        contents: [{
+          parts: [
+            { text: PROMPT },
+            { inline_data: { mime_type: mimeType, data: imageBase64 } },
+          ],
+        }],
+        generationConfig: { responseMimeType: "application/json", temperature: 0 },
+      }),
+    });
+  } catch (err) {
+    return json(502, { error: "gemini-unreachable", detail: String(err && err.message || err) });
+  }
+  if (!resp.ok) {
+    // 429 = free-tier daily limit hit, 400 = bad image/model, 403 = bad/restricted key.
+    return json(resp.status === 429 ? 429 : 502, { error: "gemini-error", status: resp.status });
+  }
+  let data;
+  try {
+    data = await resp.json();
+  } catch {
+    return json(502, { error: "gemini-bad-reply" });
+  }
+  const text = data && data.candidates && data.candidates[0] && data.candidates[0].content
+    && data.candidates[0].content.parts && data.candidates[0].content.parts[0]
+    ? data.candidates[0].content.parts[0].text : "";
+  if (!text) return json(502, { error: "gemini-empty-reply" });
+  try {
+    return json(200, parseGeminiText(text));
+  } catch {
+    return json(502, { error: "gemini-bad-json" });
+  }
+};

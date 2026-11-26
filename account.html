@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://www.gstatic.com https://cdn.jsdelivr.net 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; connect-src 'self' https://*.googleapis.com https://*.firebaseio.com https://*.firebaseapp.com wss://*.firebaseio.com; img-src 'self' data: https://lh3.googleusercontent.com; frame-src 'self' https://*.firebaseapp.com;">
+  <title>BillBaato — My Account</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+</head>
+<body>
+  <script>
+    (function () { try { if (localStorage.getItem('billbaato_theme') === 'light') document.body.classList.add('light'); } catch (e) { /* ignore */ } })();
+  </script>
+  <div class="particles" id="particles"></div>
+
+  <nav class="topnav rise" aria-label="Main navigation"><a href="index.html" class="nav-brand"><span class="nav-brand-mark">₹</span> BillBaato</a> <div class="nav-links" id="navLinks"><a href="index.html">Home</a> <a href="groups.html">Groups</a> <a href="history.html">History</a> <a href="summary.html">This Month</a> <a href="account.html" class="active">My Account</a><a href="login.html" class="nav-signin" id="navSignInLink">Sign in</a><button type="button" class="nav-signout" id="navSignOutLink" hidden>Sign out</button></div> <button id="themeToggle" type="button">Light mode</button> <button id="navToggle" class="nav-toggle" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="mobileMenu"><span></span><span></span><span></span></button></nav>
+<div class="mobile-menu" id="mobileMenu"><a href="index.html">Home</a><a href="groups.html">Groups</a><a href="history.html">History</a><a href="summary.html">This Month</a><a href="account.html" class="active">My Account</a><a href="login.html" class="mobile-signin" id="mobileSignInLink">Sign in</a><button type="button" class="mobile-signout" id="navSignOut" hidden>Sign out</button></div>
+<script src="nav.js"></script>
+<script src="scroll-reveal.js" defer></script>
+<script type="module" src="nav-auth.js"></script>
+
+  <div class="relative z-10 max-w-lg mx-auto p-4 sm:p-8 stack" style="display:grid; gap:20px">
+
+    <header class="dark-card rise app-header" style="display:flex; justify-content:space-between; align-items:center; padding:18px 20px">
+      <div style="display:flex; align-items:center; gap:14px">
+        <div class="coin-stage" style="width:64px; height:64px; margin:0; animation:none"><canvas id="coinCanvas"></canvas></div>
+        <div>
+          <span class="text-xs font-bold uppercase" style="letter-spacing:.15em; color:var(--green)">My Account</span>
+          <h1 class="text-2xl font-extrabold" style="margin:2px 0 0">Account</h1>
+        </div>
+      </div>
+      <a href="host.html" class="btn-secondary" style="padding:9px 14px; border-radius:12px; font-size:12px; font-weight:700; text-decoration:none">Back to Host</a>
+    </header>
+
+    <div id="acctMsg" class="msg msg-error hidden" role="alert"></div>
+
+    <!-- Account details -->
+    <section class="dark-card rise rise-1" style="padding:24px; display:grid; gap:14px">
+      <h2 class="text-base font-extrabold" style="margin:0">Your details</h2>
+      <!-- Profile picture: Google users see their Google photo; everyone
+           else sees a circle with the first letter of their name. -->
+      <div style="display:flex; align-items:center; gap:14px">
+        <img id="acctPhoto" class="acct-photo hidden" alt="Profile photo" width="72" height="72">
+        <div id="acctInitial" class="acct-initial" aria-hidden="true">?</div>
+        <div style="min-width:0">
+          <div id="acctNameBig" class="text-lg font-extrabold" style="overflow-wrap:anywhere">—</div>
+          <div id="acctEmailSmall" class="text-sm" style="color:var(--muted); overflow-wrap:anywhere">—</div>
+        </div>
+      </div>
+      <div style="display:grid; gap:10px; font-size:14px">
+        <div class="detail-row" style="display:flex; justify-content:space-between; gap:12px; padding-bottom:10px; border-bottom:1px solid rgba(255,255,255,.08)">
+          <span style="color:var(--muted)">Name</span><strong id="acctName">—</strong>
+        </div>
+        <div class="detail-row" style="display:flex; justify-content:space-between; gap:12px; padding-bottom:10px; border-bottom:1px solid rgba(255,255,255,.08)">
+          <span style="color:var(--muted)">Email</span><strong id="acctEmail">—</strong>
+        </div>
+        <div class="detail-row" style="display:flex; justify-content:space-between; gap:12px">
+          <span style="color:var(--muted)">Phone</span><strong id="acctPhone">—</strong>
+        </div>
+      </div>
+      <p class="text-xs" style="color:var(--muted); margin:0">Signed in as <span id="acctUid" style="font-family:monospace"></span></p>
+    </section>
+
+    <!-- Change display name -->
+    <section class="dark-card rise rise-2" style="padding:24px; display:grid; gap:12px">
+      <h2 class="text-base font-extrabold" style="margin:0">Change your name</h2>
+      <input id="newName" type="text" class="field" placeholder="Your new name" maxlength="40">
+      <button id="saveNameBtn" class="btn-primary" style="padding:13px; border-radius:14px">Save name</button>
+    </section>
+
+    <!-- Your account -->
+    <section class="dark-card rise rise-4" style="padding:24px; display:grid; gap:12px">
+      <h2 class="text-base font-extrabold" style="margin:0">Your account</h2>
+      <button id="signOutBtn" class="btn-secondary" style="padding:13px; border-radius:14px; font-weight:700">Sign out</button>
+    </section>
+  </div>
+
+  <script type="module">
+    import { auth, onAuthStateChanged, signOut, updateProfile } from './firebase-config.js';
+    import { showMsg, hideMsg, validName, profileName, profileInitial, profilePhoto, profileEmail, storedProfileName, storedProfile, saveProfileName, saveSignedInProfile } from './app-core.js';
+    import { initCoin } from './coin.js';
+
+    const msgBox = document.getElementById('acctMsg');
+    let currentUser = null;
+
+    // Module loaded — clear any watchdog banner that fired while the
+    // Firebase SDK was still downloading on a slow connection (see the
+    // watchdog at the bottom of this page). The flag is set here, at the
+    // top of the module, so the watchdog never fires after this point.
+    window.__bb_account_ready = true;
+    hideMsg(msgBox);
+
+    // ---- Sign out is wired FIRST, before anything that could fail ----
+    // (20 Nov 2026 fix: the old handler lived at the bottom of the module
+    // and swallowed sign-out errors, so a failed sign-out looked like a
+    // dead button — the user stayed signed in and was bounced back.)
+    // If signOut fails (e.g. no connection) the error is SHOWN and the
+    // user stays on this page instead of being sent to login while still
+    // signed in. window.__bb_signOut lets the hamburger menu's Sign out
+    // item use this same working sign-out from any page.
+    async function doSignOut() {
+      hideMsg(msgBox);
+      try {
+        await signOut(auth);
+      } catch (err) {
+        console.error('[BillBaato sign out]', err && err.code, err && err.message);
+        showMsg(msgBox, 'Could not sign out. Check your connection and try again.');
+        return;
+      }
+      try { sessionStorage.removeItem('billbaato_guest'); } catch (e) { /* ignore */ }
+      window.location.href = 'login.html';
+    }
+    window.__bb_signOut = doSignOut;
+    document.getElementById('signOutBtn').addEventListener('click', doSignOut);
+    // (window.__bb_account_ready is set at the top of this module.)
+
+    // The coin is decoration only — if 3D fails, the page must still work.
+    try { initCoin('coinCanvas'); } catch (e) { /* coin failed, page still works */ }
+    const pWrap = document.getElementById('particles');
+    for (let i = 0; i < 10; i++) {
+      const s = document.createElement('span');
+      s.className = 'particle';
+      const size = 6 + Math.random() * 12;
+      s.style.cssText = `left:${Math.random() * 96}%; width:${size}px; height:${size}px; animation-duration:${15 + Math.random() * 9}s; animation-delay:${Math.random() * 8}s;`;
+      pWrap.appendChild(s);
+    }
+
+    // ---- Account details (20 Nov 2026 fix) ----
+    // The old code read user.displayName / user.email / user.phoneNumber
+    // straight from the cached user object, so older accounts (created
+    // before the sign-up form saved a name) showed "Not set" for the name
+    // and nothing useful for the phone. Now: fill name from displayName,
+    // else the name saved on this device at sign-up, else the email
+    // prefix — never blank. Phone shows "Not added" when none is linked
+    // (OTP linking is gone). Google users also get their Google profile
+    // photo; everyone else gets a circle with the first letter of their
+    // name. The details render from the cached profile at once (see
+    // onAuthStateChanged below); a server reload happens afterwards in
+    // the background and re-renders if anything changed.
+    function renderAccount(user) {
+      const name = profileName(user);
+      const email = profileEmail(user) || 'Not set';
+      const phone = (user && user.phoneNumber) || (storedProfile() && storedProfile().phone) || 'Not added';
+      const photoUrl = profilePhoto(user);
+      const photo = document.getElementById('acctPhoto');
+      const initial = document.getElementById('acctInitial');
+      if (photoUrl) {
+        // If the Google photo itself fails to load (slow/blocked network),
+        // fall back to the initial circle instead of a broken image.
+        photo.onerror = () => {
+          photo.classList.add('hidden');
+          initial.classList.remove('hidden');
+          initial.textContent = profileInitial(name);
+        };
+        photo.src = photoUrl;
+        photo.classList.remove('hidden');
+        initial.classList.add('hidden');
+      } else {
+        photo.classList.add('hidden');
+        initial.classList.remove('hidden');
+        initial.textContent = profileInitial(name);
+      }
+      document.getElementById('acctNameBig').textContent = name;
+      document.getElementById('acctEmailSmall').textContent = email;
+      document.getElementById('acctName').textContent = name;
+      document.getElementById('acctEmail').textContent = email;
+      document.getElementById('acctPhone').textContent = phone;
+      document.getElementById('acctUid').textContent = user && user.uid ? user.uid : ((storedProfile() && storedProfile().uid) || '');
+      document.getElementById('newName').value = (user && user.displayName) || storedProfileName() || '';
+    }
+
+    // Show the SAVED profile first (20 Nov 2026): after a Google sign-in
+    // the Google name/email/photo are saved on this device, so the Account
+    // page shows them at once — before Firebase has even answered — and
+    // onAuthStateChanged below then refreshes them from Firebase in the
+    // background. Without this, a slow connection left the page blank.
+    (function renderSavedFirst() {
+      const saved = storedProfile();
+      if (!saved || (!saved.name && !saved.email && !saved.photo)) return;
+      renderAccount({ displayName: saved.name || '', email: saved.email || '', phoneNumber: saved.phone || '', photoURL: saved.photo || '', uid: saved.uid || '' });
+    })();
+
+    function renderGuest() {
+      document.getElementById('acctPhoto').classList.add('hidden');
+      const initial = document.getElementById('acctInitial');
+      initial.classList.remove('hidden');
+      initial.textContent = 'G';
+      document.getElementById('acctNameBig').textContent = 'Guest';
+      document.getElementById('acctEmailSmall').textContent = 'Guest — sign in to see your account';
+      document.getElementById('acctName').textContent = 'Guest';
+      document.getElementById('acctEmail').textContent = 'Guest — sign in to see your account';
+      document.getElementById('acctPhone').textContent = '—';
+      document.getElementById('acctUid').textContent = 'Guest — this phone only';
+    }
+
+    onAuthStateChanged(auth, async (user) => {
+      if (!user) {
+        const guest = sessionStorage.getItem('billbaato_guest') === '1';
+        if (guest) { renderGuest(); return; }
+        window.location.href = 'login.html';
+        return;
+      }
+      currentUser = user;
+      // Save the profile (Google name/email/photo) so the Account page can
+      // show it at once next time, even on a slow connection.
+      saveSignedInProfile(user);
+      // Render FIRST from the cached user object — after a Google sign-in
+      // it already carries displayName, email and photoURL, so the details
+      // show at once instead of staying blank while the network catches up.
+      // (20 Nov 2026 fix: the old code awaited user.reload() before ANY
+      // render, so on Krishna's slow connection the page sat blank behind
+      // the watchdog's "connection problem" banner.)
+      renderAccount(currentUser);
+      // Then refresh the profile from Firebase in the background and
+      // re-render if anything changed. A failed reload (offline, slow
+      // network) must never blank out the details already on screen.
+      try {
+        await user.reload();
+        const fresh = auth.currentUser || user;
+        currentUser = fresh;
+        renderAccount(currentUser);
+      } catch (e) { /* offline/slow — keep the cached profile shown */ }
+    });
+
+    document.getElementById('saveNameBtn').addEventListener('click', async () => {
+      hideMsg(msgBox);
+      const name = document.getElementById('newName').value.trim();
+      if (!validName(name)) { showMsg(msgBox, 'Enter a name between 2 and 40 characters.'); return; }
+      if (!currentUser) { showMsg(msgBox, 'Sign in to change your name.'); return; }
+      try {
+        await updateProfile(currentUser, { displayName: name });
+        saveProfileName(name);
+        await saveSignedInProfile(currentUser);
+        renderAccount(currentUser);
+        showMsg(msgBox, 'Name updated.', 'ok');
+      } catch {
+        showMsg(msgBox, 'Could not update your name. Recent sign-in may be required — sign out and sign in again.');
+      }
+    });
+
+  </script>
+
+  <script>
+    (function () {
+      var btn = document.getElementById('themeToggle');
+      function label() { btn.textContent = document.body.classList.contains('light') ? 'Dark mode' : 'Light mode'; }
+      if (btn) {
+        label();
+        btn.addEventListener('click', function () {
+          document.body.classList.toggle('light');
+          try { localStorage.setItem('billbaato_theme', document.body.classList.contains('light') ? 'light' : 'dark'); } catch (e) { /* ignore */ }
+          label();
+        });
+      }
+      // Watchdog: if the module above never ran (bad connection, CDN
+      // blocked), the details stay blank and the buttons stay dead. Say
+      // so plainly instead of leaving a blank page, and give sign-out a
+      // fallback that at least leaves this page — the login page then
+      // knows not to bounce a just-signed-out user straight back in.
+      // (20 Nov 2026 fix: this used to fire after only 5 seconds, but the
+      // module cannot run until the Firebase SDK files finish downloading
+      // from Google's CDN — on Krishna's slow phone connection that alone
+      // takes well over 5s, so the banner wrongly cried "connection
+      // problem" on a normal slow load. 20s now, and the module clears
+      // the banner as soon as it loads, even if the watchdog already fired.)
+      setTimeout(function () {
+        if (window.__bb_account_ready) return;
+        var box = document.getElementById('acctMsg');
+        if (box) {
+          box.classList.remove('hidden');
+          box.textContent = 'Your account did not load. Check your internet and reload the page.';
+        }
+        var out = document.getElementById('signOutBtn');
+        if (out) out.addEventListener('click', function () {
+          try {
+            sessionStorage.removeItem('billbaato_guest');
+            sessionStorage.setItem('billbaato_signed_out', '1');
+          } catch (e) { /* storage blocked */ }
+          window.location.href = 'login.html';
+        });
+      }, 20000);
+    })();
+  </script>
+</body>
+</html>

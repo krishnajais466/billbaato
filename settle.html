@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://www.gstatic.com https://cdn.jsdelivr.net https://www.google.com https://www.recaptcha.net 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; connect-src 'self' https://*.googleapis.com https://*.firebaseio.com https://*.firebaseapp.com https://cdn.jsdelivr.net wss://*.firebaseio.com; img-src 'self' data:; frame-src 'self' https://*.firebaseapp.com https://www.google.com https://www.recaptcha.net; worker-src 'self' blob: https://cdn.jsdelivr.net;">
+  <title>BillBaato — Settle up</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+</head>
+<body>
+  <script>
+    (function () { try { if (localStorage.getItem('billbaato_theme') === 'light') document.body.classList.add('light'); } catch (e) { /* ignore */ } })();
+  </script>
+  <div class="particles" id="particles"></div>
+
+  <nav class="topnav rise" aria-label="Main navigation"><a href="index.html" class="nav-brand"><span class="nav-brand-mark">₹</span> BillBaato</a> <div class="nav-links" id="navLinks"><a href="index.html">Home</a> <a href="groups.html">Groups</a> <a href="history.html">History</a> <a href="summary.html">This Month</a> <a href="account.html">My Account</a><a href="login.html" class="nav-signin" id="navSignInLink">Sign in</a><button type="button" class="nav-signout" id="navSignOutLink" hidden>Sign out</button></div> <button id="themeToggle" type="button">Light mode</button> <button id="navToggle" class="nav-toggle" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="mobileMenu"><span></span><span></span><span></span></button></nav>
+<div class="mobile-menu" id="mobileMenu"><a href="index.html">Home</a><a href="groups.html">Groups</a><a href="history.html">History</a><a href="summary.html">This Month</a><a href="account.html">My Account</a><a href="login.html" class="mobile-signin" id="mobileSignInLink">Sign in</a><button type="button" class="mobile-signout" id="navSignOut" hidden>Sign out</button></div>
+<script src="nav.js"></script>
+<script src="scroll-reveal.js" defer></script>
+<script type="module" src="nav-auth.js"></script>
+
+  <div class="relative z-10 max-w-3xl mx-auto p-4 sm:p-8 stack page-wrap" style="display:grid; gap:20px">
+    <header class="dark-card rise app-header" style="display:flex; justify-content:space-between; align-items:center; padding:18px 20px">
+      <div style="display:flex; align-items:center; gap:14px">
+        <div class="coin-stage" style="width:64px; height:64px; margin:0; animation:none"><canvas id="coinCanvas"></canvas></div>
+        <div>
+          <span class="text-xs font-bold uppercase" style="letter-spacing:.15em; color:var(--green)">Settle up</span>
+          <h1 class="text-2xl font-extrabold" style="margin:2px 0 0" id="settleTitle">Who owes whom</h1>
+        </div>
+      </div>
+      <a id="backToBillLink" href="history.html" class="btn-secondary" style="padding:9px 14px; border-radius:12px; font-size:12px; font-weight:700; text-decoration:none">Back to Bill</a>
+    </header>
+
+    <div id="settleMsg" class="msg msg-error hidden" role="alert"></div>
+    <p class="text-sm rise rise-1" style="color:var(--muted); margin:0; line-height:1.6">How to settle up: 1. Pay with the Pay button or the QR code. 2. Then tap “Mark as paid”. Everyone who opens the bill will see it is paid. 3. Still waiting? Send a kind WhatsApp reminder.</p>
+
+    <div class="dark-card rise rise-2" style="padding:24px; display:grid; gap:12px">
+      <div style="display:flex; justify-content:space-between; align-items:center">
+        <h2 class="text-base font-extrabold" style="margin:0">Settlement</h2>
+        <span id="settleCount" class="text-xs font-bold" style="color:var(--green)"></span>
+      </div>
+      <div id="settleList" style="display:grid; gap:10px"></div>
+    </div>
+  </div>
+
+  <script type="module">
+    import { auth, db, onAuthStateChanged, doc, getDoc, updateDoc } from './firebase-config.js';
+    import { el, showMsg, hideMsg, formatINR, demoBill, computeSettlement, transferText, transferKey, getLocalBill, guestLoad, markSettled, isSettled, upsertBill, upiPayLink } from './app-core.js';
+    import { initCoin } from './coin.js';
+
+    try { initCoin('coinCanvas'); } catch (e) { /* coin failed, page still works */ }
+    const pWrap = document.getElementById('particles');
+    for (let i = 0; i < 18; i++) {
+      const s = document.createElement('span');
+      s.className = 'particle';
+      const size = 6 + Math.random() * 12;
+      s.style.cssText = `left:${Math.random() * 96}%; width:${size}px; height:${size}px; animation-duration:${15 + Math.random() * 9}s; animation-delay:${Math.random() * 8}s;`;
+      pWrap.appendChild(s);
+    }
+
+    const msgBox = document.getElementById('settleMsg');
+    const billId = new URLSearchParams(window.location.search).get('billId');
+    let billData = null;
+    let currentUser = null;
+    onAuthStateChanged(auth, (user) => { currentUser = user; });
+
+    async function loadBill() {
+      if (!billId) { showMsg(msgBox, 'No bill picked. Open a bill first, then come here.'); return; }
+      if (billId === 'demo') { billData = demoBill(); renderSettle(); return; }
+      if (billId.startsWith('guest_')) {
+        billData = getLocalBill(billId) || guestLoad().bills.find((b) => b.id === billId);
+        if (!billData) { showMsg(msgBox, 'This bill is not on this phone.'); return; }
+        renderSettle(); return;
+      }
+      try {
+        const snap = await getDoc(doc(db, 'bills', billId));
+        if (!snap.exists()) { showMsg(msgBox, 'This bill is not there.'); return; }
+        billData = { id: billId, ...snap.data() };
+        renderSettle();
+      } catch (err) {
+        console.error('[BillBaato settle load]', err);
+        showMsg(msgBox, 'Could not load the bill. Check your internet.');
+      }
+    }
+
+    function isDone(t) {
+      return !!((billData.settlements || {})[transferKey(t)]) || isSettled(billData.id, t);
+    }
+
+    function renderSettle() {
+      document.getElementById('backToBillLink').href = `bill.html?billId=${encodeURIComponent(billData.id)}`;
+      document.getElementById('settleTitle').textContent = `Who owes whom — ${formatINR(billData.totalAmount || 0)} bill`;
+      const { transfers } = computeSettlement(billData);
+      const list = document.getElementById('settleList');
+      list.textContent = '';
+      const doneCount = transfers.filter(isDone).length;
+      document.getElementById('settleCount').textContent = transfers.length ? `${doneCount} of ${transfers.length} settled` : '';
+      if (!transfers.length) {
+        list.appendChild(el('p', 'All settled. Nobody owes anyone.', 'text-sm'));
+        return;
+      }
+      transfers.forEach((t) => {
+        const done = isDone(t);
+        const row = document.createElement('div');
+        row.className = 'transfer-row row-in' + (done ? ' settled' : '');
+        const left = document.createElement('div');
+        left.style.cssText = 'display:grid; gap:2px';
+        left.append(el('strong', transferText(t)));
+        if (done) {
+          const d = el('span', '✓ Paid');
+          d.style.cssText = 'color:#86efac; font-size:12px; font-weight:800';
+          left.appendChild(d);
+        }
+        const right = document.createElement('div');
+        right.style.cssText = 'display:flex; gap:8px; align-items:center; flex-wrap:wrap';
+        const amt = el('strong', formatINR(t.amount));
+        amt.style.color = '#86efac';
+        right.appendChild(amt);
+        if (done) {
+          const undo = document.createElement('button');
+          undo.textContent = 'Undo';
+          undo.className = 'btn-secondary';
+          undo.style.cssText = 'padding:8px 14px; border-radius:12px; font-size:12px; font-weight:700';
+          undo.addEventListener('click', () => toggleSettled(t, false));
+          right.appendChild(undo);
+        } else {
+          const payLink = upiPayLink(billData.hostUpi, t.amount, t.to);
+          if (payLink) {
+            const pay = document.createElement('a');
+            pay.href = payLink;
+            pay.textContent = 'Pay now';
+            pay.className = 'btn-primary';
+            pay.style.cssText = 'padding:8px 14px; border-radius:12px; font-size:12px; font-weight:700; text-decoration:none';
+            right.appendChild(pay);
+          }
+          const remind = document.createElement('a');
+          const text = `Hi ${t.from}! Gentle reminder from BillBaato: you owe ${formatINR(t.amount)} to ${t.to} for our bill. Thanks!`;
+          remind.href = `https://api.whatsapp.com/send?text=${encodeURIComponent(text)}`;
+          remind.target = '_blank';
+          remind.rel = 'noopener';
+          remind.textContent = 'Remind on WhatsApp';
+          remind.className = 'btn-secondary';
+          remind.style.cssText = 'padding:8px 12px; border-radius:12px; font-size:12px; font-weight:700; text-decoration:none';
+          right.appendChild(remind);
+          const mark = document.createElement('button');
+          mark.textContent = 'Mark as paid ✓';
+          mark.className = 'btn-primary';
+          mark.style.cssText = 'padding:8px 14px; border-radius:12px; font-size:12px';
+          mark.addEventListener('click', () => toggleSettled(t, true));
+          right.appendChild(mark);
+        }
+        row.append(left, right);
+        list.appendChild(row);
+      });
+    }
+
+    async function toggleSettled(t, done) {
+      hideMsg(msgBox);
+      markSettled(billData.id, t, done);
+      billData.settlements = billData.settlements || {};
+      if (done) billData.settlements[transferKey(t)] = true;
+      else delete billData.settlements[transferKey(t)];
+      const isHost = currentUser && billData.hostUid === currentUser.uid && !String(billData.id).startsWith('guest_') && billData.id !== 'demo';
+      try {
+        if (isHost) {
+          await updateDoc(doc(db, 'bills', billData.id), { settlements: billData.settlements });
+          showMsg(msgBox, done ? 'Marked as paid. Everyone can see it now.' : 'Marked as not paid.', 'ok');
+        } else {
+          showMsg(msgBox, done ? 'Marked as paid on this phone.' : 'Marked as not paid on this phone.', 'ok');
+        }
+        upsertBill(billData);
+      } catch (err) {
+        console.error('[BillBaato settle save]', err);
+        showMsg(msgBox, 'Saved on this phone only. Check your internet to share it.');
+      }
+      renderSettle();
+    }
+
+    loadBill();
+  </script>
+  <script>
+    (function () {
+      var btn = document.getElementById('themeToggle');
+      function label() { btn.textContent = document.body.classList.contains('light') ? 'Dark mode' : 'Light mode'; }
+      if (btn) {
+        label();
+        btn.addEventListener('click', function () {
+          document.body.classList.toggle('light');
+          try { localStorage.setItem('billbaato_theme', document.body.classList.contains('light') ? 'light' : 'dark'); } catch (e) { /* ignore */ }
+          label();
+        });
+      }
+    })();
+  </script>
+</body>
+</html>

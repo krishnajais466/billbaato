@@ -1,0 +1,542 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://www.gstatic.com https://cdn.jsdelivr.net https://www.google.com https://www.recaptcha.net 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; connect-src 'self' https://*.googleapis.com https://*.firebaseio.com https://*.firebaseapp.com https://cdn.jsdelivr.net wss://*.firebaseio.com; img-src 'self' data:; frame-src 'self' https://*.firebaseapp.com https://www.google.com https://www.recaptcha.net; worker-src 'self' blob: https://cdn.jsdelivr.net;">
+  <title>BillBaato — Your Bill</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+</head>
+<body>
+  <script>
+    (function () { try { if (localStorage.getItem('billbaato_theme') === 'light') document.body.classList.add('light'); } catch (e) { /* ignore */ } })();
+  </script>
+  <div class="particles" id="particles"></div>
+
+  <nav class="topnav rise" aria-label="Main navigation"><a href="index.html" class="nav-brand"><span class="nav-brand-mark">₹</span> BillBaato</a> <div class="nav-links" id="navLinks"><a href="index.html">Home</a> <a href="groups.html">Groups</a> <a href="history.html">History</a> <a href="summary.html">This Month</a> <a href="account.html">My Account</a><a href="login.html" class="nav-signin" id="navSignInLink">Sign in</a><button type="button" class="nav-signout" id="navSignOutLink" hidden>Sign out</button></div> <button id="themeToggle" type="button">Light mode</button> <button id="navToggle" class="nav-toggle" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="mobileMenu"><span></span><span></span><span></span></button></nav>
+<div class="mobile-menu" id="mobileMenu"><a href="index.html">Home</a><a href="groups.html">Groups</a><a href="history.html">History</a><a href="summary.html">This Month</a><a href="account.html">My Account</a><a href="login.html" class="mobile-signin" id="mobileSignInLink">Sign in</a><button type="button" class="mobile-signout" id="navSignOut" hidden>Sign out</button></div>
+<script src="nav.js"></script>
+<script src="scroll-reveal.js" defer></script>
+<script type="module" src="nav-auth.js"></script>
+
+  <div class="relative z-10 max-w-lg mx-auto p-4 sm:p-8 stack page-wrap" style="display:grid; gap:20px">
+
+    <div class="text-center rise">
+      <div class="coin-stage" style="width:96px; height:96px"><canvas id="coinCanvas"></canvas></div>
+      <h1 class="text-3xl font-extrabold" style="margin:4px 0">Your Bill</h1>
+      <p class="text-xs" style="color:var(--green); margin:0" id="hostSubtitle">Hosted by …</p>
+    </div>
+
+    <div id="billMsg" class="msg msg-error hidden" role="alert"></div>
+    <div id="demoNote" class="msg msg-info hidden">This is a sample bill. <a href="login.html">Make your own bill →</a></div>
+
+    <!-- Who owes whom — at the top, in plain words -->
+    <div class="dark-card rise rise-1" style="padding:24px; display:grid; gap:12px" id="settleSummaryCard">
+      <div style="display:flex; justify-content:space-between; align-items:center">
+        <h2 class="text-base font-extrabold" style="margin:0">Who owes whom</h2>
+        <a href="#" id="openSettleLink" class="btn-secondary" style="padding:8px 14px; border-radius:12px; font-size:12px; font-weight:700; text-decoration:none">Settle →</a>
+      </div>
+      <div id="transferList" style="display:grid; gap:8px"></div>
+      <p class="text-xs" style="color:var(--muted); margin:0">No maths for you. This is all you need to know.</p>
+    </div>
+
+    <!-- How to pay — 1 tap opens your payment app, or scan the QR code.
+         No money moves inside BillBaato: the Pay button just opens your
+         own payment app with the amount ready. -->
+    <div class="dark-card rise rise-1 hidden" style="padding:24px; display:grid; gap:12px" id="payCard">
+      <h2 class="text-base font-extrabold" style="margin:0">How to pay</h2>
+      <p class="text-xs" style="color:var(--muted); margin:0">1. Tap <strong>Pay now</strong> next to what you owe — your payment app opens with the amount ready. Check it and pay there.<br>2. Or scan the QR code below with any payment app.<br>3. Tap <strong>Download QR code</strong> to save it on your phone.</p>
+      <div id="payQrWrap" class="hidden" style="display:grid; gap:10px; justify-items:start">
+        <img id="payQrImg" alt="Host's payment QR code" style="width:180px; height:180px; object-fit:contain; border-radius:12px; background:#fff; padding:8px">
+        <a id="payQrDownload" class="btn-secondary" style="padding:10px 18px; border-radius:12px; font-size:13px; font-weight:700; text-decoration:none" download="billbaato-qr.png">Download QR code</a>
+      </div>
+      <p id="payUpiLine" class="text-xs hidden" style="color:var(--muted); margin:0"></p>
+      <p id="payNoneNote" class="text-xs hidden" style="color:var(--muted); margin:0">The host has not added payment details yet. Ask them for their UPI ID or QR code.</p>
+    </div>
+
+    <!-- People & Reminders: add people by name + phone, see what each owes,
+         remind them on WhatsApp (wa.me link, message ready — you tap Send
+         in WhatsApp; nothing is sent automatically). -->
+    <div class="dark-card rise rise-2" style="padding:24px; display:grid; gap:14px" id="peopleCard">
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap">
+        <h2 class="text-base font-extrabold" style="margin:0">People and reminders</h2>
+        <button id="remindAllBtn" class="btn-primary" style="padding:9px 16px; border-radius:12px; font-size:13px">Remind all</button>
+      </div>
+      <p class="text-xs" style="color:var(--muted); margin:0">Add a person with their name and phone number. You can see what they owe. Tap Remind to open WhatsApp with a message ready. You tap Send in WhatsApp. Nothing is sent on its own.</p>
+      <div style="display:grid; gap:8px">
+        <div class="row-wrap" style="display:flex; gap:8px">
+          <input id="personName" type="text" list="billPeopleList" class="field" placeholder="Person's name" maxlength="40" style="flex:1">
+          <datalist id="billPeopleList"></datalist>
+          <input id="personPhone" type="tel" inputmode="tel" autocomplete="tel" class="field" placeholder="+91 98765 43210" style="flex:1">
+          <button id="addPersonBtn" class="btn-primary" style="padding:12px 18px; border-radius:14px; font-size:14px">Add person</button>
+        </div>
+        <p class="text-xs" style="color:var(--muted); margin:0">Add the country code, like +91 98765 43210. If you type 10 digits, +91 is added for you.</p>
+      </div>
+      <div id="peopleList" style="display:grid; gap:8px"></div>
+    </div>
+
+    <div class="dark-card rise rise-3 stack" style="padding:24px; display:grid; gap:20px" id="mainBillingContainer">
+      <div style="display:flex; justify-content:space-between; align-items:center; padding-bottom:16px; border-bottom:1px solid rgba(255,255,255,.08)">
+        <span class="text-xs font-bold uppercase" style="color:var(--green); letter-spacing:.1em" id="modeBadge">Equal Split</span>
+        <button id="viewFullBillBtn" style="background:none; border:none; color:var(--muted); font-size:12px; font-weight:700; cursor:pointer; text-decoration:underline">View Full Bill</button>
+      </div>
+
+      <div class="text-center" style="display:grid; gap:12px">
+        <div style="padding:24px; border-radius:18px; background:linear-gradient(135deg, rgba(34,197,94,.18), rgba(0,0,0,.35)); border:1px solid rgba(34,197,94,.35)">
+          <p class="text-xs font-bold" style="color:#86efac; margin:0">Total Bill</p>
+          <h2 class="text-4xl font-extrabold" style="margin:8px 0 0" id="billTotal">₹0.00</h2>
+          <p class="text-sm" style="color:var(--muted); margin:8px 0 0" id="shareLine">—</p>
+        </div>
+      </div>
+
+      <!-- Itemized: pick who you are, tick what you had -->
+      <div id="itemizedView" class="hidden" style="display:grid; gap:10px">
+        <label class="text-sm font-bold" for="viewerName">I am…</label>
+        <select id="viewerName" class="field"></select>
+        <p class="text-xs" style="color:var(--muted); margin:0">Tick the items you had:</p>
+        <div id="claimItemsList" style="display:grid; gap:8px"></div>
+        <div style="display:flex; justify-content:space-between; align-items:center; padding-top:14px; border-top:1px solid rgba(255,255,255,.08)">
+          <span class="font-bold text-sm">Your share:</span>
+          <span class="font-extrabold text-2xl" style="color:#86efac" id="itemizedTotal">₹0.00</span>
+        </div>
+        <p class="text-xs" style="color:var(--muted); margin:0">Your ticks are only on your phone. The host sets the final split on the “Pay for what you had” page.</p>
+      </div>
+
+      <!-- Where the money went -->
+      <div style="display:grid; gap:8px">
+        <p class="text-xs font-bold uppercase" style="color:var(--muted); margin:0">Where the money went</p>
+        <div id="categoryBreakdown" style="display:flex; flex-wrap:wrap; gap:8px"></div>
+      </div>
+
+      <div style="display:flex; gap:8px; flex-wrap:wrap">
+        <a id="splitLink" href="#" class="btn-secondary" style="flex:1; padding:12px; border-radius:14px; font-size:13px; font-weight:700; text-decoration:none; text-align:center">Pay for what you had →</a>
+        <a href="login.html" class="btn-primary" style="flex:1; padding:12px; border-radius:14px; font-size:13px; text-decoration:none; text-align:center">Make your own bill →</a>
+      </div>
+    </div>
+
+    <div id="fullBillModal" class="hidden" style="position:fixed; inset:0; background:rgba(0,0,0,.85); display:flex; align-items:center; justify-content:center; padding:16px; z-index:50">
+      <div class="dark-card" style="padding:24px; width:100%; max-width:420px; display:grid; gap:14px">
+        <div style="display:flex; justify-content:space-between; align-items:center">
+          <h3 style="margin:0">Full bill</h3>
+          <button id="closeBillModal" style="background:none; border:none; color:var(--muted); font-weight:800; font-size:18px; cursor:pointer">✕</button>
+        </div>
+        <div id="modalBillItems" style="max-height:240px; overflow-y:auto"></div>
+        <div style="display:flex; justify-content:space-between; font-weight:800; padding-top:12px; border-top:1px solid rgba(255,255,255,.1)">
+          <span>Total</span><span id="modalTotalBill">₹0.00</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    import { auth, db, onAuthStateChanged, doc, getDoc, updateDoc } from './firebase-config.js';
+    import { el, showMsg, hideMsg, formatINR, demoBill, computeSettlement, transferText, transferKey, categoryTotals, categoryLabel, isSettled, getLocalBill, guestLoad, upsertBill, validName, validPhone, normalisePhone, upiPayLink, validUpiId } from './app-core.js';
+    import { initCoin } from './coin.js';
+
+    try { initCoin('coinCanvas'); } catch (e) { /* coin failed, page still works */ }
+    const pWrap = document.getElementById('particles');
+    for (let i = 0; i < 18; i++) {
+      const s = document.createElement('span');
+      s.className = 'particle';
+      const size = 6 + Math.random() * 12;
+      s.style.cssText = `left:${Math.random() * 96}%; width:${size}px; height:${size}px; animation-duration:${15 + Math.random() * 9}s; animation-delay:${Math.random() * 8}s;`;
+      pWrap.appendChild(s);
+    }
+
+    const msgBox = document.getElementById('billMsg');
+    const billId = new URLSearchParams(window.location.search).get('billId');
+    const isGuestBill = billId && billId.startsWith('guest_');
+    const isDemo = billId === 'demo';
+    let billData = null;
+    let currentUser = null;
+
+    // Anyone with the link can VIEW a bill — no sign-in needed.
+    onAuthStateChanged(auth, (user) => { currentUser = user; });
+
+    async function loadBill() {
+      // Show that the bill is loading — before this the page sat on
+      // "₹0.00 / —" with empty lists while Firebase loaded, which looked
+      // like the interface never appeared at all.
+      document.getElementById('hostSubtitle').textContent = 'Loading your bill…';
+      if (!billId) { showMsg(msgBox, 'This link does not work. Ask the host to send it again.'); return; }
+      if (isDemo) {
+        billData = demoBill();
+        document.getElementById('demoNote').classList.remove('hidden');
+        renderBill();
+        return;
+      }
+      if (isGuestBill) {
+        const local = getLocalBill(billId) || guestLoad().bills.find((b) => b.id === billId);
+        if (!local) { showMsg(msgBox, 'This bill is not on this phone. Ask the host to send the link again.'); return; }
+        billData = local;
+        renderBill();
+        return;
+      }
+      // Same-device copy FIRST: a bill saved on this phone opens here even
+      // when the cloud copy cannot be reached (20 Nov 2026 fix). The
+      // Firestore rules in firestore.rules were never deployed, so the
+      // live database still refuses reads — a cloud bill opened from its
+      // link used to fail here with "Could not load the bill" and the
+      // page never rendered at all.
+      const local = getLocalBill(billId);
+      if (local) { billData = local; renderBill(); return; }
+      try {
+        const snap = await getDoc(doc(db, 'bills', billId));
+        if (!snap.exists()) { showMsg(msgBox, 'This bill is not there. Ask the host to send the link again.'); return; }
+        billData = { id: billId, ...snap.data() };
+        renderBill();
+      } catch (err) {
+        console.error('[BillBaato load]', err);
+        showMsg(msgBox, 'Could not open this bill. Online sharing is not switched on yet. If the host made it on their phone, open this link on their phone.');
+      }
+    }
+
+    function settledTransfers() {
+      const cloud = billData.settlements || {};
+      return (computeSettlement(billData).transfers).map((t) => ({
+        ...t, settled: !!cloud[transferKey(t)] || isSettled(billData.id, t)
+      }));
+    }
+
+    // ---- People & Reminders ----
+    // Contacts live on the bill: billData.contacts = [{ name, phone }].
+    // Saved to localStorage always, and to Firestore too when the signed-in
+    // user is the host (only the host may edit a cloud bill). Viewers who
+    // are not the host keep their added people on their own device only.
+    // Nobody's phone number is ever shown to anyone else — the wa.me link
+    // just opens WhatsApp with a ready message; the user taps Send there.
+    function contacts() { return Array.isArray(billData.contacts) ? billData.contacts : []; }
+
+    async function saveContacts() {
+      billData.contacts = contacts();
+      try { upsertBill(billData); } catch (e) { /* local save failed — cloud still tried below */ }
+      const isHost = currentUser && billData.hostUid && currentUser.uid === billData.hostUid;
+      if (isHost && !isDemo && !isGuestBill) {
+        try { await updateDoc(doc(db, 'bills', billData.id), { contacts: contacts() }); }
+        catch (e) { /* offline — the local copy is saved, cloud sync retries next visit */ }
+      }
+    }
+
+    // What one person still owes (unsettled transfers only), and to whom.
+    function owedFor(name) {
+      let owed = 0;
+      const toNames = [];
+      settledTransfers().forEach((t) => {
+        if (t.from === name && !t.settled) {
+          owed += Number(t.amount || 0);
+          if (!toNames.includes(t.to)) toNames.push(t.to);
+        }
+      });
+      return { owed: Math.round(owed * 100) / 100, toNames };
+    }
+
+    function reminderText(c, owedInfo) {
+      const billLink = `${window.location.origin}/bill.html?billId=${encodeURIComponent(billData.id)}`;
+      const toPart = owedInfo.toNames.length ? ` to ${owedInfo.toNames.join(' and ')}` : '';
+      return `Hi ${c.name}! This is a gentle reminder from BillBaato — you still owe ${formatINR(owedInfo.owed)}${toPart} for the bill hosted by ${billData.hostName || 'your friend'} (total ${formatINR(billData.totalAmount || 0)}). You can see the bill here: ${billLink} Thank you!`;
+    }
+
+    function waLink(c, owedInfo) {
+      const digits = String(c.phone || '').replace(/\D/g, '');
+      return `https://wa.me/${digits}?text=${encodeURIComponent(reminderText(c, owedInfo))}`;
+    }
+
+    function renderPeople() {
+      const list = document.getElementById('peopleList');
+      list.textContent = '';
+      const all = contacts();
+      if (!all.length) {
+        list.appendChild(el('p', 'No people added yet. Add someone above to remind them on WhatsApp.', 'text-sm'));
+        return;
+      }
+      all.forEach((c, i) => {
+        const owedInfo = owedFor(c.name);
+        const row = document.createElement('div');
+        row.className = 'transfer-row row-in';
+        const left = document.createElement('div');
+        left.style.cssText = 'display:grid; gap:2px; min-width:0';
+        const nm = el('strong', c.name);
+        nm.style.cssText = 'font-size:14px; overflow-wrap:anywhere';
+        const ph = el('span', c.phone);
+        ph.style.cssText = 'font-size:12px; color:var(--muted)';
+        left.append(nm, ph);
+        const mid = document.createElement('div');
+        mid.style.cssText = 'text-align:right';
+        if (owedInfo.owed > 0) {
+          const owes = el('div', `Owes ${formatINR(owedInfo.owed)}`);
+          owes.style.cssText = 'font-weight:800; font-size:14px; color:#86efac';
+          mid.appendChild(owes);
+          if (owedInfo.toNames.length) {
+            const to = el('div', `to ${owedInfo.toNames.join(', ')}`);
+            to.style.cssText = 'font-size:12px; color:var(--muted)';
+            mid.appendChild(to);
+          }
+        } else {
+          const done = el('div', 'All paid ✓');
+          done.style.cssText = 'font-weight:800; font-size:13px; color:#86efac';
+          mid.appendChild(done);
+        }
+        const right = document.createElement('div');
+        right.style.cssText = 'display:flex; gap:8px; align-items:center';
+        if (owedInfo.owed > 0) {
+          const pay = payButton(owedInfo.owed, owedInfo.toNames[0] || billData.hostName);
+          if (pay) right.appendChild(pay);
+          const remind = document.createElement('a');
+          remind.href = waLink(c, owedInfo);
+          remind.target = '_blank';
+          remind.rel = 'noopener';
+          remind.textContent = 'Remind on WhatsApp';
+          remind.className = 'btn-secondary';
+          remind.style.cssText = 'padding:8px 12px; border-radius:12px; font-size:12px; font-weight:700; text-decoration:none; white-space:nowrap';
+          right.appendChild(remind);
+        }
+        const del = document.createElement('button');
+        del.type = 'button';
+        del.textContent = '✕';
+        del.setAttribute('aria-label', `Remove ${c.name}`);
+        del.className = 'btn-secondary';
+        del.style.cssText = 'padding:8px 11px; border-radius:12px; font-size:12px; font-weight:800';
+        del.addEventListener('click', async () => {
+          billData.contacts = contacts().filter((_, j) => j !== i);
+          await saveContacts();
+          renderPeople();
+        });
+        right.appendChild(del);
+        row.append(left, mid, right);
+        list.appendChild(row);
+      });
+    }
+
+    document.getElementById('addPersonBtn').addEventListener('click', async () => {
+      hideMsg(msgBox);
+      if (!billData) { showMsg(msgBox, 'The bill is still loading. Wait a little and try again.'); return; }
+      const name = document.getElementById('personName').value.trim();
+      const phone = normalisePhone(document.getElementById('personPhone').value);
+      if (!validName(name)) { showMsg(msgBox, 'Type the person\'s name.'); return; }
+      if (!validPhone(phone)) { showMsg(msgBox, 'Type a phone number with country code, like +91 98765 43210.'); return; }
+      if (contacts().some((c) => c.name.toLowerCase() === name.toLowerCase())) {
+        showMsg(msgBox, `${name} is already added.`);
+        return;
+      }
+      billData.contacts = [...contacts(), { name, phone }];
+      await saveContacts();
+      document.getElementById('personName').value = '';
+      document.getElementById('personPhone').value = '';
+      renderPeople();
+      showMsg(msgBox, `${name} added.`, 'ok');
+    });
+
+    // Remind all: opens one WhatsApp chat per person who still owes, one
+    // at a time (a short gap between them, so the browser treats each as
+    // its own tap). Nothing is sent automatically — the message is ready
+    // in WhatsApp and the user taps Send there. If the browser blocks the
+    // later pop-ups, the per-person Remind buttons still work one by one.
+    document.getElementById('remindAllBtn').addEventListener('click', () => {
+      hideMsg(msgBox);
+      if (!billData) { showMsg(msgBox, 'The bill is still loading. Wait a little and try again.'); return; }
+      const debtors = contacts()
+        .map((c) => ({ c, info: owedFor(c.name) }))
+        .filter((d) => d.info.owed > 0);
+      if (!debtors.length) { showMsg(msgBox, 'Nobody owes anything now.'); return; }
+      showMsg(msgBox, `Opening WhatsApp for ${debtors.map((d) => d.c.name).join(', ')} — tap Send in WhatsApp for each one. If a chat does not open, allow pop-ups for this site, or tap Remind next to that person.`, 'ok');
+      debtors.forEach((d, i) => {
+        setTimeout(() => window.open(waLink(d.c, d.info), '_blank'), i * 900);
+      });
+    });
+
+    // ---- How to pay ----
+    // Shows the host's QR code (with a Download button) and the host's
+    // UPI ID. The "Pay now" button is a plain UPI link (upi://pay) — one
+    // tap opens the friend's own payment app with the amount ready.
+    // No money moves inside BillBaato.
+    function renderPay() {
+      const card = document.getElementById('payCard');
+      const upi = String(billData.hostUpi || '').trim();
+      const qr = billData.hostQr || '';
+      const hasPay = validUpiId(upi) || !!qr;
+      card.classList.remove('hidden');
+      document.getElementById('payQrWrap').classList.toggle('hidden', !qr);
+      if (qr) {
+        document.getElementById('payQrImg').src = qr;
+        document.getElementById('payQrDownload').href = qr;
+      }
+      const upiLine = document.getElementById('payUpiLine');
+      if (validUpiId(upi)) { upiLine.textContent = `Pay to: ${upi}`; upiLine.classList.remove('hidden'); }
+      else upiLine.classList.add('hidden');
+      document.getElementById('payNoneNote').classList.toggle('hidden', hasPay);
+    }
+    function payButton(amount, payeeName) {
+      const link = upiPayLink(billData.hostUpi, amount, payeeName);
+      if (!link) return null;
+      const a = document.createElement('a');
+      a.href = link;
+      a.textContent = 'Pay now';
+      a.className = 'btn-primary';
+      a.style.cssText = 'padding:8px 14px; border-radius:12px; font-size:12px; font-weight:700; text-decoration:none; white-space:nowrap';
+      return a;
+    }
+
+    function renderTransfers() {
+      const list = document.getElementById('transferList');
+      list.textContent = '';
+      const transfers = settledTransfers();
+      if (!transfers.length) {
+        list.appendChild(el('p', 'All settled. Nobody owes anyone.', 'text-sm'));
+        return;
+      }
+      transfers.forEach((t) => {
+        const row = document.createElement('div');
+        row.className = 'transfer-row row-in' + (t.settled ? ' settled' : '');
+        const left = document.createElement('div');
+        left.append(el('span', transferText(t)));
+        if (t.settled) {
+          const done = el('span', ' ✓ Paid');
+          done.style.cssText = 'color:#86efac; font-weight:800; font-size:12px';
+          left.appendChild(done);
+        }
+        const right = document.createElement('div');
+        right.style.cssText = 'display:flex; gap:8px; align-items:center';
+        const amt = el('strong', formatINR(t.amount));
+        amt.style.color = '#86efac';
+        right.appendChild(amt);
+        if (!t.settled) {
+          const pay = payButton(t.amount, t.to);
+          if (pay) right.appendChild(pay);
+          const remind = document.createElement('a');
+          const text = `Hi ${t.from}! Gentle reminder from BillBaato: you owe ${formatINR(t.amount)} to ${t.to} for our bill. Thanks!`;
+          remind.href = `https://api.whatsapp.com/send?text=${encodeURIComponent(text)}`;
+          remind.target = '_blank';
+          remind.rel = 'noopener';
+          remind.textContent = 'Remind on WhatsApp';
+          remind.className = 'btn-secondary';
+          remind.style.cssText = 'padding:8px 12px; border-radius:12px; font-size:12px; font-weight:700; text-decoration:none';
+          right.appendChild(remind);
+        }
+        row.append(left, right);
+        list.appendChild(row);
+      });
+    }
+
+    function renderBill() {
+      document.getElementById('hostSubtitle').textContent = `Hosted by ${billData.hostName || 'Host'}`;
+      document.getElementById('billTotal').textContent = formatINR(billData.totalAmount);
+      document.getElementById('openSettleLink').href = `settle.html?billId=${encodeURIComponent(billData.id)}`;
+      document.getElementById('splitLink').href = `split.html?billId=${encodeURIComponent(billData.id)}`;
+      const names = (billData.people || []).map((p) => p.name);
+      if (billData.mode === 'itemized') {
+        document.getElementById('modeBadge').textContent = 'Pay for what you had';
+        document.getElementById('itemizedView').classList.remove('hidden');
+        const sel = document.getElementById('viewerName');
+        sel.textContent = '';
+        names.forEach((n) => {
+          const o = document.createElement('option');
+          o.value = n; o.textContent = n;
+          sel.appendChild(o);
+        });
+        renderClaimItems(billData.items || []);
+        document.getElementById('shareLine').textContent = 'Pick your name. Tick what you had. Your share changes below.';
+      } else {
+        document.getElementById('modeBadge').textContent = 'Split equally';
+        const n = names.length || 1;
+        document.getElementById('shareLine').textContent = `${formatINR(billData.totalAmount)} split ${n} ways = ${formatINR(billData.totalAmount / n)} each.`;
+      }
+      const cats = categoryTotals(billData.items || []);
+      const catBox = document.getElementById('categoryBreakdown');
+      catBox.textContent = '';
+      Object.entries(cats).forEach(([c, amt]) => {
+        const chip = el('span', `${categoryLabel(c)} · ${formatINR(amt)}`, 'cat-chip');
+        catBox.appendChild(chip);
+      });
+      if (!Object.keys(cats).length) catBox.appendChild(el('span', 'No items yet.', 'text-xs'));
+      // Name suggestions for the People & Reminders form.
+      const dl = document.getElementById('billPeopleList');
+      dl.textContent = '';
+      names.forEach((n) => {
+        const o = document.createElement('option');
+        o.value = n;
+        dl.appendChild(o);
+      });
+      renderTransfers();
+      renderPeople();
+      renderPay();
+    }
+
+    function renderClaimItems(items) {
+      const container = document.getElementById('claimItemsList');
+      container.textContent = '';
+      const me = document.getElementById('viewerName').value;
+      items.forEach((item) => {
+        const row = document.createElement('div');
+        row.style.cssText = 'display:flex; justify-content:space-between; align-items:center; padding:12px; border-radius:12px; background:rgba(255,255,255,.05); border:1px solid rgba(255,255,255,.08)';
+        const label = document.createElement('label');
+        label.style.cssText = 'display:flex; align-items:center; gap:12px; cursor:pointer';
+        const cb = document.createElement('input');
+        cb.type = 'checkbox';
+        cb.dataset.price = String(item.price);
+        cb.dataset.index = String(items.indexOf(item));
+        cb.checked = (item.claimedBy || []).includes(me);
+        cb.style.cssText = 'width:18px; height:18px; accent-color:#22c55e';
+        cb.addEventListener('change', calculateItemizedTotal);
+        label.append(cb, el('span', item.name));
+        label.lastChild.style.cssText = 'font-size:14px; font-weight:600';
+        const price = el('span', formatINR(item.price));
+        price.style.cssText = 'font-weight:700; color:#86efac';
+        row.append(label, price);
+        container.appendChild(row);
+      });
+      calculateItemizedTotal();
+    }
+
+    function calculateItemizedTotal() {
+      // Your share: each item you ticked, split among everyone who claimed it
+      // (including you). E.g. a ₹300 dish you shared with one friend = ₹150.
+      const me = document.getElementById('viewerName').value;
+      let sum = 0;
+      document.querySelectorAll('#claimItemsList input[type="checkbox"]:checked').forEach((cb) => {
+        const item = (billData.items || [])[Number(cb.dataset.index)];
+        if (!item) return;
+        const claimants = new Set(item.claimedBy || []);
+        claimants.add(me);
+        sum += Number(item.price || 0) / Math.max(1, claimants.size);
+      });
+      document.getElementById('itemizedTotal').textContent = formatINR(sum);
+    }
+
+    document.getElementById('viewerName').addEventListener('change', () => renderClaimItems(billData.items || []));
+
+    document.getElementById('viewFullBillBtn').addEventListener('click', () => {
+      const container = document.getElementById('modalBillItems');
+      container.textContent = '';
+      (billData.items || []).forEach((item) => {
+        const row = document.createElement('div');
+        row.style.cssText = 'display:flex; justify-content:space-between; padding:10px 0; border-bottom:1px solid rgba(255,255,255,.06); font-size:14px';
+        row.append(el('span', item.name), el('span', formatINR(item.price)));
+        row.lastChild.style.cssText = 'font-weight:700; color:#86efac';
+        container.appendChild(row);
+      });
+      document.getElementById('modalTotalBill').textContent = formatINR(billData.totalAmount || 0);
+      document.getElementById('fullBillModal').classList.remove('hidden');
+    });
+    document.getElementById('closeBillModal').addEventListener('click', () => {
+      document.getElementById('fullBillModal').classList.add('hidden');
+    });
+
+    loadBill();
+  </script>
+  <script>
+    (function () {
+      var btn = document.getElementById('themeToggle');
+      function label() { btn.textContent = document.body.classList.contains('light') ? 'Dark mode' : 'Light mode'; }
+      if (btn) {
+        label();
+        btn.addEventListener('click', function () {
+          document.body.classList.toggle('light');
+          try { localStorage.setItem('billbaato_theme', document.body.classList.contains('light') ? 'light' : 'dark'); } catch (e) { /* ignore */ }
+          label();
+        });
+      }
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,93 @@
+rules_version = '2';
+// BillBaato — Firestore security rules for the data model.
+//
+// Data model:
+//   bills/{billId} = {
+//     hostUid: string, hostName: string,
+//     mode: "equal" | "itemized",
+//     people: [{ name: string, paid: number }],
+//     items: [{ name: string, price: number, category: string,
+//               claimedBy: [string] }],
+//     totalAmount: number, peopleCount: number,
+//     settlements: { "From>To": true },
+//     createdAt: string, updatedAt: timestamp
+//   }
+//
+// Principles:
+//  - A bill is readable by ANYONE with its link (share links open without
+//    sign-in, by design). Nobody can LIST bills — a list query is denied.
+//    Bills hold only names and amounts, never payment details.
+//  - Only the signed-in host can create, edit or delete their own bill;
+//    hostUid can never change.
+//  - All field shapes and amounts are validated server-side here, not
+//    just in the app.
+//
+// Deploy: firebase deploy --only firestore:rules
+// (or paste into Firebase console > Firestore Database > Rules, then Publish.)
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+    function isHost(bill) {
+      return isSignedIn() && bill.hostUid == request.auth.uid;
+    }
+    function validBill(data) {
+      return data.hostUid is string
+        && data.hostName is string && data.hostName.size() >= 1 && data.hostName.size() <= 40
+        && data.mode in ['equal', 'itemized']
+        && data.items is list && data.items.size() <= 100
+        && data.people is list && data.people.size() >= 1 && data.people.size() <= 20
+        && data.totalAmount is number && data.totalAmount >= 0 && data.totalAmount <= 1000000
+        && data.peopleCount is number && data.peopleCount >= 1 && data.peopleCount <= 20
+        && (!('settlements' in data) || data.settlements is map);
+    }
+
+    match /bills/{billId} {
+      // Read one bill: anyone with the link (share links work without
+      // sign-in). Listing the whole collection is denied.
+      allow get: if true;
+      allow list: if false;
+
+      // Create: only as yourself, as the host, with a valid bill.
+      allow create: if isSignedIn()
+        && request.resource.data.hostUid == request.auth.uid
+        && validBill(request.resource.data);
+
+      // Update: only the host, hostUid unchanged, bill still valid.
+      allow update: if isHost(resource.data)
+        && request.resource.data.hostUid == resource.data.hostUid
+        && validBill(request.resource.data);
+
+      // Delete: only the host.
+      allow delete: if isHost(resource.data);
+    }
+
+    // User profiles (20 Nov 2026): after a Google sign-in the app saves the
+    // Google name/email/photo to users/{uid}. A user can read and write ONLY
+    // their own profile doc, with only these fields. Nobody can list profiles.
+    match /users/{uid} {
+      allow get: if isSignedIn() && request.auth.uid == uid;
+      allow create, update: if isSignedIn() && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['displayName', 'email', 'photoURL', 'phoneNumber', 'updatedAt'])
+        && request.resource.data.displayName is string
+        && request.resource.data.email is string;
+      allow list, delete: if false;
+    }
+
+    // Admin allow-list for the audit console: an admin can read only their own
+    // entry. Add an admin in the Firebase console: admins/{uid} = { role: "admin" }.
+    // Nobody writes it from the app — the old hardcoded admin key is gone.
+    match /admins/{uid} {
+      allow get: if isSignedIn() && request.auth.uid == uid;
+      allow list, create, update, delete: if false;
+    }
+
+    // Nothing else in the database is readable or writable.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

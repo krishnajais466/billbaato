@@ -1,0 +1,1020 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://www.gstatic.com https://cdn.jsdelivr.net https://www.google.com https://www.recaptcha.net 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; connect-src 'self' https://*.googleapis.com https://*.firebaseio.com https://*.firebaseapp.com https://cdn.jsdelivr.net wss://*.firebaseio.com; img-src 'self' data: https://lh3.googleusercontent.com; frame-src 'self' https://*.firebaseapp.com https://www.google.com https://www.recaptcha.net; worker-src 'self' blob: https://cdn.jsdelivr.net;">
+  <title>BillBaato — Make a Bill</title>
+  <link rel="stylesheet" href="style.css">
+  <!-- Tesseract.js is SELF-HOSTED (20 Nov 2026): the library, worker,
+       engine and English data live in vendor/tesseract/ on this site, so
+       the receipt reader does not depend on any CDN at runtime. The old
+       CDN worker never even started on Krishna's phone — no logger event,
+       stuck at 0% — so nothing is fetched cross-origin any more. -->
+  <script src="./vendor/tesseract/tesseract.min.js"></script>
+  <script>
+    // Start downloading the receipt-reader files the moment this page
+    // starts loading — NOT after Firebase has loaded. The module below
+    // waits for the Firebase SDK from Google first, which is slow on a
+    // weak connection, so the reader used to start minutes late (or look
+    // dead). Same files the module's warmOcrCache fetches; the browser
+    // cache holds them, so the module's warm-up then finishes instantly.
+    // Best-effort: if this fails, the module retries on its own.
+    (function () {
+      try {
+        var simd = false;
+        try { simd = typeof WebAssembly === 'object' && WebAssembly.validate(new Uint8Array([0, 97, 115, 109, 1, 0, 0, 0, 1, 5, 1, 96, 0, 1, 123, 3, 2, 1, 0, 10, 10, 1, 8, 0, 65, 0, 253, 15, 253, 98, 11])); } catch (e) { simd = false; }
+        var coreJs = simd ? 'tesseract-core-simd-lstm.wasm.js' : 'tesseract-core-lstm.wasm.js';
+        var coreWasm = simd ? 'tesseract-core-simd-lstm.wasm' : 'tesseract-core-lstm.wasm';
+        ['/vendor/tesseract/worker.min.js', '/vendor/tesseract/' + coreJs, '/vendor/tesseract/' + coreWasm, '/vendor/tesseract/lang/eng.traineddata.gz'].forEach(function (u) {
+          fetch(u).then(function (r) { return r.arrayBuffer(); }).catch(function () { /* module retries */ });
+        });
+      } catch (e) { /* warm-up is best-effort */ }
+    })();
+  </script>
+</head>
+<body>
+  <script>
+    (function () { try { if (localStorage.getItem('billbaato_theme') === 'light') document.body.classList.add('light'); } catch (e) { /* ignore */ } })();
+  </script>
+  <div class="particles" id="particles"></div>
+
+  <nav class="topnav rise" aria-label="Main navigation"><a href="index.html" class="nav-brand"><span class="nav-brand-mark">₹</span> BillBaato</a> <div class="nav-links" id="navLinks"><a href="index.html">Home</a> <a href="groups.html">Groups</a> <a href="history.html">History</a> <a href="summary.html">This Month</a> <a href="account.html">My Account</a><a href="login.html" class="nav-signin" id="navSignInLink">Sign in</a><button type="button" class="nav-signout" id="navSignOutLink" hidden>Sign out</button></div> <button id="themeToggle" type="button">Light mode</button> <button id="navToggle" class="nav-toggle" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="mobileMenu"><span></span><span></span><span></span></button></nav>
+<div class="mobile-menu" id="mobileMenu"><a href="index.html">Home</a><a href="groups.html">Groups</a><a href="history.html">History</a><a href="summary.html">This Month</a><a href="account.html">My Account</a><a href="login.html" class="mobile-signin" id="mobileSignInLink">Sign in</a><button type="button" class="mobile-signout" id="navSignOut" hidden>Sign out</button></div>
+<script src="nav.js"></script>
+<script src="scroll-reveal.js" defer></script>
+<script type="module" src="nav-auth.js"></script>
+  <div class="relative z-10 max-w-3xl mx-auto p-4 sm:p-8 stack" style="display:grid; gap:20px">
+
+    <header class="dark-card rise app-header" style="display:flex; justify-content:space-between; align-items:center; padding:18px 20px">
+      <div style="display:flex; align-items:center; gap:14px">
+        <!-- Profile picture (20 Nov 2026): the Google profile photo sits
+             here next to "Welcome, …" — the small 3D coin used to be in
+             this spot. No photo → a circle with the first letter. -->
+        <img id="hostPhoto" class="host-photo hidden" alt="Profile photo" width="64" height="64">
+        <div id="hostInitial" class="host-initial" aria-hidden="true">?</div>
+        <div>
+          <span class="text-xs font-bold uppercase" style="letter-spacing:.15em; color:var(--green)">Make a Bill</span>
+          <h1 id="welcomeUser" class="text-2xl font-extrabold" style="margin:2px 0 0">Welcome!</h1>
+        </div>
+      </div>
+      <div style="display:flex; gap:8px">
+        <a href="account.html" class="btn-secondary" style="padding:9px 14px; border-radius:12px; font-size:12px; font-weight:700; text-decoration:none">My Account</a>
+        <button id="logoutBtn" class="btn-secondary" style="padding:9px 14px; border-radius:12px; font-size:12px; font-weight:700; color:#fca5a5">Log Out</button>
+      </div>
+    </header>
+
+    <div id="guestNote" class="msg msg-info hidden">You are a guest. This bill stays only on this phone. <a href="login.html">Sign in</a> to save it online.</div>
+    <div id="hostMsg" class="msg msg-error hidden" role="alert"></div>
+
+    <section class="rise rise-1" style="display:grid; gap:16px">
+      <div class="dark-card" style="padding:22px">
+        <p class="text-xs font-semibold uppercase" style="color:var(--muted)">Total Bill</p>
+        <h2 id="displayTotal" class="text-3xl font-extrabold" style="margin:6px 0">₹0.00</h2>
+        <span id="itemCountBadge" class="inline-block text-xs px-3 py-1 rounded-full" style="background:rgba(34,197,94,.15); color:#86efac; border:1px solid rgba(34,197,94,.3)">0 Items Added</span>
+        <p id="perPersonHint" class="text-xs" style="color:var(--muted); margin:8px 0 0">Add items to see what each person pays.</p>
+      </div>
+    </section>
+
+    <main class="dark-card rise rise-2 stack" style="padding:24px; display:grid; gap:24px">
+      <div>
+        <label class="block text-sm font-bold mb-2">Step 1 — How do you want to split it?</label>
+        <div class="grid grid-cols-2 gap-3 mode-grid" style="display:grid; grid-template-columns:1fr 1fr; gap:12px">
+          <button id="modeEqualBtn" class="btn-primary" type="button" aria-pressed="true" style="padding:14px; border-radius:14px; font-size:14px">Split equally</button>
+          <button id="modeItemBtn" class="btn-secondary" type="button" aria-pressed="false" style="padding:14px; border-radius:14px; font-size:14px; font-weight:700">Pay for what you had</button>
+        </div>
+        <!-- What the selected mode means — changes when the mode changes,
+             so tapping a mode visibly does something (20 Nov 2026 fix). -->
+        <p id="modeHint" class="text-xs" style="color:var(--muted); margin:10px 0 0">Split equally: everyone pays the same amount.</p>
+      </div>
+
+      <div style="border-top:1px solid rgba(255,255,255,.08); padding-top:22px; display:grid; gap:12px">
+        <label class="block text-sm font-bold" for="peopleNames">Step 2 — Who is sharing this bill?</label>
+        <div class="flex gap-2 row-wrap" style="display:flex; gap:8px">
+          <select id="groupPicker" class="field" style="flex:1; max-width:220px">
+            <option value="">No saved group</option>
+          </select>
+          <a href="groups.html" class="btn-secondary" style="padding:10px 16px; border-radius:12px; font-size:12px; font-weight:700; text-decoration:none; display:inline-flex; align-items:center">Manage groups</a>
+        </div>
+        <input id="peopleNames" type="text" class="field" placeholder="Friend names, separated by commas — e.g. Aarav, Meera, Rohan" maxlength="400">
+        <div class="flex gap-2 row-wrap" style="display:flex; gap:8px; align-items:center">
+          <label class="text-sm font-bold" for="paidBySelect" style="white-space:nowrap">Who paid the full bill?</label>
+          <select id="paidBySelect" class="field" style="flex:1; max-width:220px"></select>
+          <span class="text-xs" style="color:var(--muted)">This person paid for now. Below you can see who owes them.</span>
+        </div>
+      </div>
+
+      <div style="border-top:1px solid rgba(255,255,255,.08); padding-top:22px">
+        <div class="flex justify-between items-center mb-4 row-wrap" style="display:flex; justify-content:space-between; align-items:center">
+          <div>
+            <label class="block text-sm font-bold">Step 3 — Add the food items</label>
+            <p class="text-xs" style="color:var(--muted)">Take a photo of the bill, or pick one from your photos. The items fill in on their own.</p>
+            <!-- Receipt reader status (20 Nov 2026): the reader downloads
+                 once (~8 MB) and shows real progress here from the moment
+                 the page opens, so it is ready before the photo is picked. -->
+            <p id="ocrReaderStatus" class="text-xs" style="color:var(--muted); margin:6px 0 0">Bill reader: getting ready…</p>
+          </div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap">
+            <button id="cameraBtn" class="btn-primary text-xs" style="padding:10px 16px; border-radius:12px; cursor:pointer; display:inline-flex; align-items:center; gap:6px">📷 Take Photo</button>
+            <label class="btn-secondary text-xs" style="padding:10px 16px; border-radius:12px; cursor:pointer; display:inline-flex; align-items:center; gap:6px">
+              <span>Choose Photo</span>
+              <!-- NO capture attribute here (20 Nov 2026 fix): capture="environment"
+                   made Android open the CAMERA for "Choose Photo", so both buttons
+                   opened a camera. Without it, this opens the gallery/files picker. -->
+              <input id="receiptUploader" type="file" accept="image/*" class="hidden">
+            </label>
+            <!-- Hidden camera-only input: the fallback for "Take Photo" when
+                 the live camera (getUserMedia) is unavailable — capture opens
+                 the native camera, never the gallery. -->
+            <input id="cameraFileInput" type="file" accept="image/*" capture="environment" class="hidden">
+          </div>
+        </div>
+        <div id="ocrLoader" class="scan-panel hidden">
+          <div class="scan-frame">
+            <img id="scanPreview" alt="Receipt photo being scanned">
+            <div class="scan-line" aria-hidden="true"></div>
+          </div>
+          <div class="scan-bar"><div id="scanBarFill" class="scan-bar-fill"></div></div>
+          <p id="scanText" class="scan-text">Reading your bill… 0%</p>
+        </div>
+        <div class="table-scroll" style="overflow-x:auto; border-radius:14px; border:1px solid rgba(255,255,255,.1); background:rgba(0,0,0,.3)">
+          <table style="width:100%; text-align:left; font-size:14px; border-collapse:collapse">
+            <thead style="background:rgba(255,255,255,.05); font-size:12px; color:var(--muted)">
+              <tr><th style="padding:12px">Item</th><th style="padding:12px; width:110px">Category</th><th style="padding:12px; width:120px">Price</th><th style="padding:12px; width:48px; text-align:center">Action</th></tr>
+            </thead>
+            <tbody id="itemsTableBody"></tbody>
+          </table>
+        </div>
+        <p id="emptyItemsNote" class="text-xs" style="color:var(--muted); margin:10px 0 0">No items yet. Add one below, scan a bill, or try the example.</p>
+        <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:12px">
+          <button id="addItemBtn" class="btn-secondary" style="padding:9px 16px; border-radius:12px; font-size:12px; font-weight:700; color:#86efac">+ Add an item</button>
+          <button id="loadExampleBtn" class="btn-secondary" style="padding:9px 16px; border-radius:12px; font-size:12px; font-weight:700">Try example items</button>
+        </div>
+        <div id="splitPreview" class="hidden" style="margin-top:16px; padding:16px; border-radius:16px; background:rgba(34,197,94,.07); border:1px solid rgba(34,197,94,.25); display:grid; gap:8px">
+          <p class="text-xs font-bold uppercase" style="color:var(--green); letter-spacing:.1em; margin:0">Who owes whom</p>
+          <div id="splitPreviewList" style="display:grid; gap:8px"></div>
+        </div>
+      </div>
+
+      <!-- Step 4 — How do you want to get paid? (optional, you can skip it)
+           The host's UPI ID and QR photo are saved with the bill, so friends
+           opening the link can pay in one tap or scan the code. Nothing is
+           charged inside the app — friends pay in their own payment app. -->
+      <div style="border-top:1px solid rgba(255,255,255,.08); padding-top:22px; display:grid; gap:12px">
+        <label class="block text-sm font-bold">Step 4 — How do you want to get paid? (you can skip this)</label>
+        <p class="text-xs" style="color:var(--muted); margin:0">Add your UPI ID, your payment QR photo, or both. Your friends will see them on the bill page and can pay you from their own payment app.</p>
+        <input id="hostUpiId" type="text" class="field" placeholder="Your UPI ID — e.g. krishna@okhdfc" maxlength="60" autocomplete="off">
+        <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap">
+          <label class="btn-secondary" style="padding:10px 16px; border-radius:12px; font-size:12px; font-weight:700; cursor:pointer; display:inline-flex; align-items:center; gap:6px">
+            <span>📷 Add your payment QR photo</span>
+            <input id="hostQrInput" type="file" accept="image/*" class="hidden">
+          </label>
+          <button id="hostQrRemoveBtn" type="button" class="btn-secondary hidden" style="padding:10px 16px; border-radius:12px; font-size:12px; font-weight:700">Remove QR photo</button>
+        </div>
+        <div id="hostQrPreviewWrap" class="hidden" style="display:grid; gap:6px; justify-items:start">
+          <img id="hostQrPreview" alt="Your payment QR code" style="width:160px; height:160px; object-fit:contain; border-radius:12px; background:#fff; padding:8px">
+          <p class="text-xs" style="color:var(--muted); margin:0">This is the QR code your friends will see. Anyone with the bill link can see it.</p>
+        </div>
+      </div>
+
+      <div style="border-top:1px solid rgba(255,255,255,.08); padding-top:22px">
+        <button id="saveBillBtn" class="btn-primary w-full" style="width:100%; padding:16px; border-radius:16px; font-size:16px">Make the bill link</button>
+        <div id="shareBox" class="hidden" style="margin-top:16px; padding:16px; border-radius:16px; background:rgba(0,0,0,.5); border:1px solid rgba(34,197,94,.4)">
+          <p class="text-xs font-semibold" style="color:#86efac; margin:0 0 8px">Send this link to your friends:</p>
+          <p class="text-xs" style="color:var(--muted); margin:0 0 8px">Anyone with this link can see the bill. No sign-in needed.</p>
+          <div class="flex gap-2 row-wrap" style="display:flex; gap:8px">
+            <input id="billShareUrl" readonly class="field" style="flex:1; font-size:12px; font-family:monospace">
+            <button id="copyLinkBtn" class="btn-primary" style="padding:10px 18px; border-radius:12px; font-size:12px">Copy</button>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- Live camera modal: opened by "Take Photo". getUserMedia needs HTTPS
+       (Netlify serves HTTPS) and the camera permission. -->
+  <div id="cameraModal" class="camera-modal hidden" style="display:none">
+    <div style="display:grid; gap:12px; width:100%; max-width:440px">
+      <video id="cameraPreview" autoplay playsinline muted></video>
+      <p class="text-xs text-center" style="color:var(--muted); margin:0">Point the camera at the bill, then tap Capture.</p>
+      <div style="display:flex; gap:8px">
+        <button id="capturePhotoBtn" class="btn-primary" style="flex:1; padding:13px; border-radius:14px">Capture</button>
+        <button id="closeCameraBtn" class="btn-secondary" style="flex:1; padding:13px; border-radius:14px; font-weight:700">Cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    import { auth, db, onAuthStateChanged, signOut, doc, setDoc, serverTimestamp } from './firebase-config.js';
+    import { el, showMsg, hideMsg, validAmount, validUpiId, guestLoad, guestSave, guestBillId, loadGroups, computeSettlement, transferText, formatINR, upsertBill, CATEGORIES, categoryLabel, profileName, profilePhoto, profileInitial, storedProfile } from './app-core.js';
+
+    // ---- Host avatar (20 Nov 2026): Google profile photo next to
+    // "Welcome, …", same pattern as the Account page. Shows the SAVED
+    // profile at once (before Firebase answers), then refreshes from
+    // the signed-in user in the background. No photo → initial circle;
+    // a photo that fails to load falls back to the initial circle. ----
+    function renderHostAvatar(user) {
+      const name = profileName(user);
+      const photoUrl = profilePhoto(user);
+      const photo = document.getElementById('hostPhoto');
+      const initial = document.getElementById('hostInitial');
+      if (photoUrl) {
+        photo.onerror = () => {
+          photo.classList.add('hidden');
+          initial.classList.remove('hidden');
+          initial.textContent = profileInitial(name);
+        };
+        photo.src = photoUrl;
+        photo.classList.remove('hidden');
+        initial.classList.add('hidden');
+      } else {
+        photo.classList.add('hidden');
+        initial.classList.remove('hidden');
+        initial.textContent = user ? profileInitial(name) : 'G';
+      }
+    }
+    // Saved profile first — at once, before Firebase answers.
+    (function renderSavedAvatarFirst() {
+      const saved = storedProfile();
+      if (!saved || (!saved.name && !saved.photo)) return;
+      renderHostAvatar({ displayName: saved.name || '', email: saved.email || '', photoURL: saved.photo || '', uid: saved.uid || '' });
+    })();
+    const pWrap = document.getElementById('particles');
+    for (let i = 0; i < 12; i++) {
+      const s = document.createElement('span');
+      s.className = 'particle';
+      const size = 6 + Math.random() * 12;
+      s.style.cssText = `left:${Math.random() * 96}%; width:${size}px; height:${size}px; animation-duration:${15 + Math.random() * 9}s; animation-delay:${Math.random() * 8}s;`;
+      pWrap.appendChild(s);
+    }
+
+    const msgBox = document.getElementById('hostMsg');
+    const isGuest = sessionStorage.getItem('billbaato_guest') === '1';
+    let currentUser = null;
+    let currentMode = 'equal';
+    let currentBillId = 'bill_' + Math.random().toString(36).slice(2, 9);
+    // Guest mode starts EMPTY — no demo bill, no demo items, no ₹560 total.
+    // The user adds their own items, or taps "Try example items".
+    let items = [];
+
+    onAuthStateChanged(auth, (user) => {
+      if (!user && !isGuest) { window.location.href = 'login.html'; return; }
+      currentUser = user;
+      if (isGuest) document.getElementById('guestNote').classList.remove('hidden');
+      document.getElementById('welcomeUser').textContent = `Welcome, ${user ? profileName(user) : 'Guest'}`;
+      renderHostAvatar(user);
+    });
+
+    document.getElementById('logoutBtn').addEventListener('click', async () => {
+      sessionStorage.removeItem('billbaato_guest');
+      try { await signOut(auth); } catch { /* guest */ }
+      window.location.href = 'login.html';
+    });
+    // Same sign-out for the hamburger menu's Sign out item (nav.js).
+    window.__bb_signOut = async () => {
+      sessionStorage.removeItem('billbaato_guest');
+      try { await signOut(auth); } catch { /* guest */ }
+      window.location.href = 'login.html';
+    };
+
+    const modeEqualBtn = document.getElementById('modeEqualBtn');
+    const modeItemBtn = document.getElementById('modeItemBtn');
+    const modeHint = document.getElementById('modeHint');
+    // Splitting mode (20 Nov 2026 fix): the old setMode() only swapped the
+    // two buttons' colours and NOTHING else changed on the page — no
+    // per-item picker ever appeared, the hint always said "(equal split)",
+    // and the who-owes-whom preview never moved. Both modes looked dead.
+    // Now switching a mode re-renders the whole bill: equal shows one
+    // share each; Pay for what you had shows a "Who ate this?" picker under
+    // every item, and the hint + preview show each person's own share.
+    function setMode(mode) {
+      currentMode = mode;
+      modeEqualBtn.className = mode === 'equal' ? 'btn-primary' : 'btn-secondary';
+      modeItemBtn.className = mode === 'itemized' ? 'btn-primary' : 'btn-secondary';
+      modeEqualBtn.setAttribute('aria-pressed', mode === 'equal' ? 'true' : 'false');
+      modeItemBtn.setAttribute('aria-pressed', mode === 'itemized' ? 'true' : 'false');
+      if (modeHint) {
+        modeHint.textContent = mode === 'equal'
+          ? 'Split equally: everyone pays the same amount.'
+          : 'Pay for what you had: tick who had each item below. Each person pays only for what they had.';
+      }
+      [modeEqualBtn, modeItemBtn].forEach((b) => { b.style.padding = '14px'; b.style.borderRadius = '14px'; b.style.fontSize = '14px'; b.style.fontWeight = '700'; });
+      renderItems();
+    }
+    modeEqualBtn.addEventListener('click', () => setMode('equal'));
+    modeItemBtn.addEventListener('click', () => setMode('itemized'));
+
+    // ---- People: names (comma-separated), optional saved group, who paid ----
+    function getPeopleNames() {
+      const raw = document.getElementById('peopleNames').value;
+      const names = raw.split(',').map((s) => s.trim()).filter(Boolean).slice(0, 20);
+      if (names.length) return [...new Set(names)];
+      const host = (currentUser && currentUser.displayName) || 'You';
+      return [host, 'Friend'];
+    }
+    function refreshPeopleUI() {
+      const names = getPeopleNames();
+      const sel = document.getElementById('paidBySelect');
+      const prev = sel.value;
+      sel.textContent = '';
+      names.forEach((n) => {
+        const o = document.createElement('option');
+        o.value = n; o.textContent = n;
+        sel.appendChild(o);
+      });
+      if (names.includes(prev)) sel.value = prev;
+      renderItems();
+    }
+    document.getElementById('peopleNames').addEventListener('input', refreshPeopleUI);
+    document.getElementById('paidBySelect').addEventListener('change', renderItems);
+
+    // Saved groups: pick one to fill the names in one tap.
+    const groupPicker = document.getElementById('groupPicker');
+    loadGroups().forEach((g) => {
+      const o = document.createElement('option');
+      o.value = g.id; o.textContent = `${g.name} (${g.people.length})`;
+      groupPicker.appendChild(o);
+    });
+    // Coming from Groups → "Use for a bill": pre-select that group.
+    try {
+      const pickId = sessionStorage.getItem('billbaato_pick_group');
+      if (pickId) {
+        sessionStorage.removeItem('billbaato_pick_group');
+        const g = loadGroups().find((x) => x.id === pickId);
+        if (g) {
+          groupPicker.value = pickId;
+          document.getElementById('peopleNames').value = g.people.join(', ');
+          showMsg(msgBox, `Group "${g.name}" loaded.`, 'ok');
+        }
+      }
+    } catch (e) { /* ignore */ }
+    groupPicker.addEventListener('change', () => {
+      const g = loadGroups().find((x) => x.id === groupPicker.value);
+      if (g) {
+        document.getElementById('peopleNames').value = g.people.join(', ');
+        refreshPeopleUI();
+        showMsg(msgBox, `Group "${g.name}" loaded.`, 'ok');
+      }
+    });
+
+    // ---- How the host gets paid (Step 4, optional) ----
+    // UPI ID + QR photo are remembered on this phone, so the host does not
+    // re-type them for every bill. The QR photo is shrunk to a small
+    // picture (max 360px) before it is saved with the bill, so the bill
+    // stays small. No money moves here — friends pay in their own app.
+    const HOST_PAY_KEY = 'billbaato_host_pay_v1';
+    let hostQrData = '';
+    try {
+      const savedPay = JSON.parse(localStorage.getItem(HOST_PAY_KEY) || '{}');
+      if (savedPay.upi) document.getElementById('hostUpiId').value = savedPay.upi;
+      if (savedPay.qr) { hostQrData = savedPay.qr; showHostQrPreview(); }
+    } catch { /* first time — nothing saved yet */ }
+    function saveHostPay() {
+      try { localStorage.setItem(HOST_PAY_KEY, JSON.stringify({ upi: document.getElementById('hostUpiId').value.trim(), qr: hostQrData })); } catch { /* storage full — the bill still saves */ }
+    }
+    function showHostQrPreview() {
+      const wrap = document.getElementById('hostQrPreviewWrap');
+      const img = document.getElementById('hostQrPreview');
+      const rm = document.getElementById('hostQrRemoveBtn');
+      if (hostQrData) { img.src = hostQrData; wrap.classList.remove('hidden'); rm.classList.remove('hidden'); }
+      else { img.removeAttribute('src'); wrap.classList.add('hidden'); rm.classList.add('hidden'); }
+    }
+    document.getElementById('hostUpiId').addEventListener('change', saveHostPay);
+    document.getElementById('hostQrRemoveBtn').addEventListener('click', () => { hostQrData = ''; saveHostPay(); showHostQrPreview(); });
+    document.getElementById('hostQrInput').addEventListener('change', async (e) => {
+      const file = e.target.files[0];
+      e.target.value = '';
+      if (!file) return;
+      if (!file.type || !file.type.startsWith('image/')) { showMsg(msgBox, 'Pick a photo of your QR code.'); return; }
+      if (file.size > 8 * 1024 * 1024) { showMsg(msgBox, 'That photo is too big. Pick a smaller one (under 8 MB).'); return; }
+      try {
+        const bmp = await createImageBitmap(file);
+        const max = 360;
+        const scale = Math.min(1, max / Math.max(bmp.width, bmp.height));
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.max(1, Math.round(bmp.width * scale));
+        canvas.height = Math.max(1, Math.round(bmp.height * scale));
+        canvas.getContext('2d').drawImage(bmp, 0, 0, canvas.width, canvas.height);
+        hostQrData = canvas.toDataURL('image/jpeg', 0.65);
+        saveHostPay();
+        showHostQrPreview();
+        showMsg(msgBox, 'QR photo added. Your friends will see it on the bill page.', 'ok');
+      } catch (err) {
+        console.error('[BillBaato QR]', err);
+        showMsg(msgBox, 'Could not read that photo. Try another one.');
+      }
+    });
+
+    function currentBillDraft() {
+      const names = getPeopleNames();
+      const total = items.reduce((s, it) => s + Number(it.price || 0), 0);
+      const paidBy = document.getElementById('paidBySelect').value || names[0];
+      const people = names.map((n) => ({ name: n, paid: n === paidBy ? total : 0 }));
+      const claimedBy = names;
+      return {
+        hostUid: currentUser ? currentUser.uid : 'guest',
+        hostName: currentUser ? (currentUser.displayName || 'Host') : 'Guest Host',
+        mode: currentMode,
+        people,
+        items: items.map((it) => ({
+          name: it.name, price: it.price,
+          category: it.category || 'food',
+          claimedBy: currentMode === 'itemized' ? (it.claimedBy && it.claimedBy.length ? it.claimedBy : names) : names
+        })),
+        totalAmount: total, peopleCount: names.length,
+        hostUpi: document.getElementById('hostUpiId').value.trim(),
+        hostQr: hostQrData,
+        createdAt: new Date().toISOString(), settlements: {}
+      };
+    }
+
+    function renderItems() {
+      const tbody = document.getElementById('itemsTableBody');
+      tbody.textContent = '';
+      let total = 0;
+      items.forEach((item, index) => {
+        total += Number(item.price || 0);
+        const tr = document.createElement('tr');
+        tr.style.borderTop = '1px solid rgba(255,255,255,.06)';
+        const tdName = document.createElement('td'); tdName.style.padding = '10px 12px';
+        const nameInput = document.createElement('input');
+        nameInput.type = 'text'; nameInput.value = item.name; nameInput.maxLength = 60; nameInput.size = 6;
+        nameInput.style.cssText = 'width:100%; background:transparent; color:#e5e7eb; font-weight:600; font-size:16px; border:none; outline:none; padding:6px 8px; border-radius:8px';
+        nameInput.addEventListener('change', () => { items[index].name = nameInput.value.trim().slice(0, 60) || 'Item'; });
+        tdName.appendChild(nameInput);
+        const tdPrice = document.createElement('td'); tdPrice.style.padding = '10px 12px';
+        const priceInput = document.createElement('input');
+        priceInput.type = 'number'; priceInput.min = '1'; priceInput.max = '1000000'; priceInput.value = item.price; priceInput.size = 6;
+        priceInput.style.cssText = 'width:100%; max-width:96px; background:transparent; color:#86efac; font-weight:700; font-size:16px; border:none; outline:none; padding:6px 8px; border-radius:8px';
+        priceInput.addEventListener('change', () => {
+          const v = Number(priceInput.value);
+          if (!validAmount(v)) { showMsg(msgBox, 'Price must be between ₹1 and ₹10,00,000.'); priceInput.value = item.price; return; }
+          items[index].price = v; renderItems();
+        });
+        tdPrice.appendChild(priceInput);
+        const tdCat = document.createElement('td'); tdCat.style.padding = '10px 12px';
+        const catSel = document.createElement('select');
+        catSel.setAttribute('aria-label', 'Category');
+        catSel.style.cssText = 'background:rgba(0,0,0,.4); color:#e5e7eb; font-size:13px; border:1px solid rgba(255,255,255,.14); border-radius:8px; padding:6px';
+        CATEGORIES.forEach((c) => {
+          const o = document.createElement('option');
+          o.value = c; o.textContent = categoryLabel(c);
+          if ((item.category || 'food') === c) o.selected = true;
+          catSel.appendChild(o);
+        });
+        catSel.addEventListener('change', () => { items[index].category = catSel.value; });
+        tdCat.appendChild(catSel);
+        const tdAct = document.createElement('td'); tdAct.style.cssText = 'padding:10px 12px; text-align:center';
+        const del = el('button', '✕');
+        del.style.cssText = 'background:none; border:none; color:#f87171; font-weight:800; cursor:pointer; font-size:16px';
+        del.addEventListener('click', () => { items.splice(index, 1); renderItems(); });
+        tdAct.appendChild(del);
+        tr.append(tdName, tdCat, tdPrice, tdAct);
+        tbody.appendChild(tr);
+        // Pay for what you had: a "Who ate this?" picker under each item.
+        // No picker ever existed on this page before — claimedBy was never
+        // set anywhere, so itemized always fell back to "everyone" and
+        // behaved exactly like Equal Split. The picks live on the item
+        // (item.claimedBy) and feed straight into currentBillDraft() /
+        // computeSettlement, so the shares and the preview change live.
+        if (currentMode === 'itemized') {
+          const whoNames = getPeopleNames();
+          // Keep only people still on the bill; default = everyone.
+          item.claimedBy = (item.claimedBy || []).filter((n) => whoNames.includes(n));
+          if (!item.claimedBy.length) item.claimedBy = [...whoNames];
+          const trWho = document.createElement('tr');
+          const tdWho = document.createElement('td');
+          tdWho.colSpan = 4;
+          tdWho.style.cssText = 'padding:4px 12px 12px';
+          const whoWrap = document.createElement('div');
+          whoWrap.style.cssText = 'display:flex; flex-wrap:wrap; gap:6px; align-items:center';
+          const whoLabel = el('span', 'Who ate this?');
+          whoLabel.style.cssText = 'font-size:12px; font-weight:700; color:var(--muted); margin-right:4px';
+          whoWrap.appendChild(whoLabel);
+          whoNames.forEach((n) => {
+            const label = document.createElement('label');
+            label.style.cssText = 'display:flex; align-items:center; gap:6px; cursor:pointer; padding:6px 10px; border-radius:10px; background:rgba(255,255,255,.05); border:1px solid rgba(255,255,255,.1); font-size:12px; font-weight:700';
+            const cb = document.createElement('input');
+            cb.type = 'checkbox';
+            cb.checked = item.claimedBy.includes(n);
+            cb.style.cssText = 'width:16px; height:16px; accent-color:#22c55e';
+            cb.addEventListener('change', () => {
+              const claimed = new Set(item.claimedBy || whoNames);
+              if (cb.checked) claimed.add(n); else claimed.delete(n);
+              if (!claimed.size) { cb.checked = true; showMsg(msgBox, 'At least one person must share each item.'); return; }
+              item.claimedBy = [...claimed];
+              renderItems();
+            });
+            label.append(cb, el('span', n));
+            whoWrap.appendChild(label);
+          });
+          tdWho.appendChild(whoWrap);
+          trWho.appendChild(tdWho);
+          tbody.appendChild(trWho);
+        }
+      });
+      document.getElementById('displayTotal').textContent = formatINR(total);
+      document.getElementById('itemCountBadge').textContent = `${items.length} Item${items.length === 1 ? '' : 's'} Added`;
+      const names = getPeopleNames();
+      const hint = document.getElementById('perPersonHint');
+      if (items.length && names.length > 1) {
+        if (currentMode === 'itemized') {
+          // Pay for what you had: each person's own share, live from the picks.
+          const { shares } = computeSettlement(currentBillDraft());
+          hint.textContent = 'Pay for what you had — ' + names.map((n) => `${n} ${formatINR(shares[n] || 0)}`).join(' · ');
+        } else {
+          hint.textContent = `${formatINR(total)} split ${names.length} ways = ${formatINR(total / names.length)} each (equal split).`;
+        }
+      } else if (items.length) {
+        hint.textContent = 'Add more people above to split the bill.';
+      } else {
+        hint.textContent = 'Add items to see each person\'s share.';
+      }
+      document.getElementById('emptyItemsNote').style.display = items.length ? 'none' : '';
+      // Live who-owes-whom preview (plain words, no maths needed).
+      const preview = document.getElementById('splitPreview');
+      const previewList = document.getElementById('splitPreviewList');
+      previewList.textContent = '';
+      if (items.length) {
+        const draft = currentBillDraft();
+        const { transfers } = computeSettlement(draft);
+        preview.classList.remove('hidden');
+        if (!transfers.length) {
+          previewList.appendChild(el('p', 'All settled. Nobody owes anyone.', 'text-sm'));
+        } else {
+          transfers.forEach((t) => {
+            const row = document.createElement('div');
+            row.className = 'transfer-row row-in';
+            row.append(el('span', transferText(t)), el('strong', formatINR(t.amount)));
+            row.lastChild.style.color = '#86efac';
+            previewList.appendChild(row);
+          });
+        }
+      } else {
+        preview.classList.add('hidden');
+      }
+    }
+
+    document.getElementById('addItemBtn').addEventListener('click', () => {
+      if (items.length >= 100) { showMsg(msgBox, 'You can add up to 100 items per bill.'); return; }
+      items.push({ name: 'New Item', price: 100, category: 'food' });
+      renderItems();
+    });
+
+    // Example items — ONLY when the user taps this button. Never auto-loaded.
+    document.getElementById('loadExampleBtn').addEventListener('click', () => {
+      items = [
+        { name: 'Paneer Butter Masala', price: 320, category: 'food' },
+        { name: 'Garlic Naan (3 pcs)', price: 150, category: 'food' },
+        { name: 'Fresh Lime Soda', price: 90, category: 'food' }
+      ];
+      renderItems();
+      showMsg(msgBox, 'Example items added. Change them if you want, then make your bill link.', 'ok');
+    });
+
+    // ---- Split by photo: read items off a receipt photo ----
+    // While it scans, the photo shows in a frame with a green line
+    // sweeping down it, a progress bar and "Reading your bill… N%"
+    // (20 Nov 2026) — a clear visible wait, not a silent one.
+    //
+    // OCR reader (20 Nov 2026, self-hosted fix, round 2): the reader is a
+    // big download (~10 MB: engine + English data). It kept failing on
+    // Krishna's phone with "not starting on this connection" — and the
+    // cause was the 20-second watchdog itself, not the network:
+    // Tesseract's worker loads the 3.9 MB core .js file with
+    // importScripts, which fires NO progress event at all, and the first
+    // logger event only comes after worker (124 KB) + core .js (3.9 MB)
+    // have downloaded. On his ~229 KB/s Wi-Fi that first event takes
+    // ~18-20 s — right at the old 20 s limit — so the watchdog killed
+    // healthy loads, and every retry died the same way. Fix: (1) the
+    // page now downloads the big files itself FIRST, with real streamed
+    // progress ("downloading… N%"), warming the browser cache — the
+    // worker's importScripts then hits the cache instantly; (2) the
+    // watchdog is now a STALL detector (30 s with no bytes and no event),
+    // not a deadline from the start, so a slow-but-moving download is
+    // never killed.
+    let ocrWorkerPromise = null;
+    let ocrWorkerReady = false;
+    let ocrLastProgressAt = 0;
+    const OCR_LOAD_TIMEOUT_MS = 120000;
+    const OCR_SCAN_TIMEOUT_MS = 120000;
+    const OCR_NO_PROGRESS_MS = 30000;
+
+    // SIMD probe — the exact bytes the Tesseract worker itself uses to
+    // choose between tesseract-core-simd-lstm and tesseract-core-lstm
+    // (wasm-feature-detect probe, copied from vendor/tesseract/worker.min.js).
+    function wasmSimdSupported() {
+      try {
+        return typeof WebAssembly === 'object' && WebAssembly.validate(new Uint8Array([0, 97, 115, 109, 1, 0, 0, 0, 1, 5, 1, 96, 0, 1, 123, 3, 2, 1, 0, 10, 10, 1, 8, 0, 65, 0, 253, 15, 253, 98, 11]));
+      } catch { return false; }
+    }
+
+    // Download the big reader files with real streamed progress, so the
+    // browser cache holds them before createWorker runs. A file that
+    // already downloaded once comes back from the cache in under a
+    // second (304 revalidation), so this is slow only the first time.
+    // Throws 'ocr-stalled' if no bytes arrive for OCR_NO_PROGRESS_MS.
+    async function warmOcrCache() {
+      const simd = wasmSimdSupported();
+      const coreJs = simd ? 'tesseract-core-simd-lstm.wasm.js' : 'tesseract-core-lstm.wasm.js';
+      const coreWasm = simd ? 'tesseract-core-simd-lstm.wasm' : 'tesseract-core-lstm.wasm';
+      const files = [
+        { url: '/vendor/tesseract/worker.min.js', size: 123724 },
+        { url: '/vendor/tesseract/' + coreJs, size: simd ? 3938657 : 3938277 },
+        { url: '/vendor/tesseract/' + coreWasm, size: simd ? 2859709 : 2859424 },
+        { url: '/vendor/tesseract/lang/eng.traineddata.gz', size: 2952873 },
+      ];
+      const total = files.reduce((a, f) => a + f.size, 0);
+      let done = 0;
+      for (const f of files) {
+        const controller = new AbortController();
+        const stallTimer = setInterval(() => {
+          if (Date.now() - ocrLastProgressAt > OCR_NO_PROGRESS_MS) controller.abort();
+        }, 1000);
+        try {
+          const resp = await fetch(f.url, { signal: controller.signal });
+          if (!resp.ok) throw new Error('ocr-warmup-http-' + resp.status);
+          if (!resp.body || typeof resp.body.getReader !== 'function') {
+            await resp.arrayBuffer();
+            done += f.size;
+          } else {
+            const reader = resp.body.getReader();
+            for (;;) {
+              const chunk = await reader.read();
+              if (chunk.done) break;
+              done += chunk.value ? chunk.value.byteLength : 0;
+              ocrLastProgressAt = Date.now();
+              const p = Math.round((done / total) * 100);
+              ocrReaderStatus(`Bill reader: downloading… ${p}%`);
+              ocrSetProgress(p, `Downloading reader… ${p}%`);
+            }
+          }
+          ocrLastProgressAt = Date.now();
+        } catch (err) {
+          if (err && err.name === 'AbortError') throw new Error('ocr-stalled');
+          throw err;
+        } finally {
+          clearInterval(stallTimer);
+        }
+      }
+    }
+
+    function ocrReaderStatus(text) {
+      const s = document.getElementById('ocrReaderStatus');
+      if (s) s.textContent = text;
+    }
+
+    function ocrSetProgress(pct, text) {
+      const bar = document.getElementById('scanBarFill');
+      const label = document.getElementById('scanText');
+      if (!bar || !label) return;
+      const p = Math.max(0, Math.min(100, Math.round(pct)));
+      bar.style.width = p + '%';
+      label.textContent = text || `Reading your bill… ${p}%`;
+    }
+
+    function withTimeout(promise, ms, label) {
+      let timer;
+      const timeout = new Promise((_, reject) => {
+        timer = setTimeout(() => reject(new Error(label)), ms);
+      });
+      return Promise.race([promise, timeout]).finally(() => clearTimeout(timer));
+    }
+
+    function getOcrWorker() {
+      if (!ocrWorkerPromise) {
+        if (typeof Tesseract === 'undefined') {
+          ocrReaderStatus('Bill reader did not load. Reload the page and try again.');
+          return Promise.reject(new Error('reader-not-loaded'));
+        }
+        // LSTM_ONLY (1) = the small ~3 MB English data file. Never pass {}
+        // as the 2nd argument: it makes Tesseract download the 11 MB
+        // legacy file instead.
+        const oem = (Tesseract.OEM && Tesseract.OEM.LSTM_ONLY) || 1;
+        ocrLastProgressAt = Date.now();
+        ocrReaderStatus('Bill reader: downloading… 0%');
+        // Warm the cache first (real streamed progress), then start the
+        // worker — its silent importScripts then hits the cache at once.
+        const startPromise = (async () => {
+          await warmOcrCache();
+          return Tesseract.createWorker('eng', oem, {
+          // Self-hosted paths (20 Nov 2026): same origin, no CDN.
+          // corePath is the DIRECTORY — the worker appends the right
+          // engine file (tesseract-core-lstm.wasm.js / simd variant).
+          workerPath: '/vendor/tesseract/worker.min.js',
+          corePath: '/vendor/tesseract',
+          langPath: '/vendor/tesseract/lang',
+          // cacheMethod 'write' keeps the downloaded data on this device,
+          // so the reader only ever downloads once.
+          cacheMethod: 'write',
+          gzip: true,
+          logger: (m) => {
+            ocrLastProgressAt = Date.now();
+            if (typeof m.progress === 'number') {
+              const p = Math.round(m.progress * 100);
+              if (m.status === 'recognizing text') {
+                ocrSetProgress(p, `Reading your bill… ${p}%`);
+              } else if (m.status === 'loading language traineddata') {
+                ocrReaderStatus(`Bill reader: loading… ${p}%`);
+                ocrSetProgress(p, `Loading language… ${p}%`);
+              } else if (m.status === 'loading tesseract core') {
+                ocrReaderStatus(`Bill reader: loading… ${p}%`);
+                ocrSetProgress(p, `Loading the bill reader… ${p}%`);
+              } else {
+                ocrReaderStatus(`Bill reader: loading… ${p}%`);
+                ocrSetProgress(p, `Loading the bill reader… ${p}%`);
+              }
+            } else if (m.status) {
+              ocrReaderStatus(`Bill reader: loading…`);
+              ocrSetProgress(5, 'Loading the bill reader…');
+            }
+          }
+          });
+        })();
+        // Watchdog (STALL detector, not a deadline): if NO bytes arrive
+        // and NO logger event fires for 30 seconds straight, the load is
+        // genuinely dead — fail loudly instead of sitting at 0% forever.
+        // A slow-but-moving download keeps resetting the timer, so it is
+        // never killed for being slow. A retry starts a fresh worker.
+        const watchdog = new Promise((_, reject) => {
+          const check = () => {
+            if (ocrWorkerReady) return; // loaded fine
+            if (Date.now() - ocrLastProgressAt > OCR_NO_PROGRESS_MS) {
+              reject(new Error('ocr-no-progress'));
+            } else {
+              setTimeout(check, 1000);
+            }
+          };
+          setTimeout(check, 1000);
+        });
+        ocrWorkerPromise = Promise.race([startPromise, watchdog])
+          .then((worker) => {
+            ocrWorkerReady = true;
+            ocrReaderStatus('Bill reader is ready ✓');
+            return worker;
+          })
+          .catch((err) => {
+            // A failed load must not poison later retries.
+            ocrWorkerPromise = null;
+            ocrWorkerReady = false;
+            if (err && (err.message === 'ocr-no-progress' || err.message === 'ocr-stalled')) {
+              ocrReaderStatus('Bill reader did not start. Check your internet and tap a photo to try again.');
+            } else {
+              ocrReaderStatus('Bill reader did not load. Tap a photo to try again.');
+            }
+            throw err;
+          });
+      }
+      return ocrWorkerPromise;
+    }
+
+    // Start loading the reader as soon as this page opens, so it is
+    // (usually) ready by the time a photo is picked. A failure here is
+    // not fatal — tapping a photo retries the load.
+    getOcrWorker().catch(() => { /* status line already explains it */ });
+
+    // Camera photos are huge; reading a smaller copy is much faster and
+    // just as accurate for printed receipts. Falls back to the original.
+    async function shrinkImageForOcr(source) {
+      try {
+        if (!(source instanceof Blob) || typeof createImageBitmap !== 'function') return source;
+        const bitmap = await createImageBitmap(source);
+        const MAX = 1600;
+        const scale = Math.min(1, MAX / Math.max(bitmap.width, bitmap.height));
+        if (scale === 1) { bitmap.close(); return source; }
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.round(bitmap.width * scale);
+        canvas.height = Math.round(bitmap.height * scale);
+        canvas.getContext('2d').drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+        bitmap.close();
+        const blob = await new Promise((res) => canvas.toBlob(res, 'image/jpeg', 0.85));
+        return blob || source;
+      } catch { return source; }
+    }
+
+    async function runOcr(source, sourceName) {
+      const loader = document.getElementById('ocrLoader');
+      const scanPreview = document.getElementById('scanPreview');
+      let previewUrl = null;
+      // Show the photo being scanned (Blob/File from gallery or camera).
+      try {
+        if (source instanceof Blob) {
+          previewUrl = URL.createObjectURL(source);
+          scanPreview.src = previewUrl;
+        } else if (typeof source === 'string') {
+          scanPreview.src = source;
+        }
+      } catch { /* preview is decoration — scanning still goes ahead */ }
+      // If the reader is still loading, say so — never show a frozen 0%.
+      ocrSetProgress(0, ocrWorkerReady ? 'Reading your bill… 0%' : 'Loading the bill reader… 0%');
+      loader.classList.remove('hidden');
+      try {
+        if (typeof Tesseract === 'undefined') {
+          showMsg(msgBox, 'The receipt reader did not load. Check your connection, reload the page and try again — or add items by hand.');
+          return;
+        }
+        // Load the reader (once per visit). 2-minute limit — after that,
+        // say so plainly instead of spinning forever. A retry re-uses the
+        // download already in progress instead of starting over.
+        let worker;
+        try {
+          worker = await withTimeout(getOcrWorker(), OCR_LOAD_TIMEOUT_MS, 'ocr-load-timeout');
+        } catch (err) {
+          if (err && err.message === 'ocr-load-timeout') {
+            showMsg(msgBox, 'The receipt reader is a big download (about 8 MB) and your connection is very slow, so it could not load in 2 minutes. Try again on Wi-Fi — or add items by hand.');
+          } else if (err && (err.message === 'ocr-no-progress' || err.message === 'ocr-stalled')) {
+            showMsg(msgBox, 'The receipt reader is not starting on this connection. Check your connection and try again — or add items by hand.');
+          } else {
+            showMsg(msgBox, 'The receipt reader could not load. Check your connection and try again — or add items by hand.');
+          }
+          return;
+        }
+        ocrSetProgress(10, 'Reading your bill…');
+        const small = await shrinkImageForOcr(source);
+        const ret = await withTimeout(worker.recognize(small), OCR_SCAN_TIMEOUT_MS, 'ocr-scan-timeout');
+        const detected = [];
+        ret.data.text.split('\n').forEach((line) => {
+          const match = line.match(/(.+?)\s+(?:₹|Rs\.?|INR)?\s*(\d+(?:\.\d{1,2})?)$/i);
+          if (match && match[1].trim().length > 2) {
+            const price = parseFloat(match[2]);
+            if (validAmount(price)) detected.push({ name: match[1].trim().replace(/[^\w\s]/gi, '').slice(0, 60), price, category: 'food' });
+          }
+        });
+        if (detected.length) {
+          items = detected.slice(0, 100);
+          renderItems();
+          showMsg(msgBox, `${detected.length} item(s) read from the receipt. Check them, then create your bill.`, 'ok');
+        } else {
+          showMsg(msgBox, 'No items found on the receipt. Try a clearer photo, or add items by hand.', 'info');
+        }
+      } catch (err) {
+        console.error('[BillBaato OCR]', err);
+        if (err && err.message === 'ocr-scan-timeout') {
+          showMsg(msgBox, 'Reading the receipt is taking too long on this connection. Try a clearer, closer photo — or add items by hand.');
+        } else {
+          showMsg(msgBox, 'Could not read the receipt. Try a clearer photo, or add items by hand.');
+        }
+      } finally {
+        loader.classList.add('hidden');
+        ocrSetProgress(0);
+        if (previewUrl) { try { URL.revokeObjectURL(previewUrl); } catch { /* ignore */ } }
+      }
+    }
+
+    function validImageFile(file) {
+      if (!file) return false;
+      if (!file.type.startsWith('image/')) { showMsg(msgBox, 'Please choose an image file.'); return false; }
+      if (file.size > 8 * 1024 * 1024) { showMsg(msgBox, 'Image is too large (max 8 MB).'); return false; }
+      return true;
+    }
+
+    document.getElementById('receiptUploader').addEventListener('change', async (e) => {
+      const file = e.target.files[0];
+      e.target.value = '';
+      if (!validImageFile(file)) return;
+      hideMsg(msgBox);
+      await runOcr(file, file.name);
+    });
+
+    // "Take Photo" fallback: if the live camera cannot open, use the native
+    // camera (capture input) instead of leaving a dead button.
+    function openNativeCamera() {
+      const input = document.getElementById('cameraFileInput');
+      if (input) input.click();
+    }
+    document.getElementById('cameraFileInput').addEventListener('change', async (e) => {
+      const file = e.target.files[0];
+      e.target.value = '';
+      if (!validImageFile(file)) return;
+      hideMsg(msgBox);
+      await runOcr(file, file.name);
+    });
+
+    // ---- Live camera: opens the phone camera, captures a frame, scans it ----
+    let cameraStream = null;
+    const cameraModal = document.getElementById('cameraModal');
+    const cameraVideo = document.getElementById('cameraPreview');
+    function stopCamera() {
+      if (cameraStream) { cameraStream.getTracks().forEach((t) => t.stop()); cameraStream = null; }
+      cameraModal.classList.add('hidden');
+      cameraModal.style.display = 'none';
+    }
+    document.getElementById('cameraBtn').addEventListener('click', async () => {
+      hideMsg(msgBox);
+      if (!window.isSecureContext) {
+        showMsg(msgBox, 'The camera needs a safe page. Use “Choose Photo” instead.');
+        return;
+      }
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        // This browser has no live camera — fall back to the native camera.
+        showMsg(msgBox, 'Opening the camera…', 'info');
+        openNativeCamera();
+        return;
+      }
+      try {
+        cameraStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' }, audio: false });
+        cameraVideo.srcObject = cameraStream;
+        cameraModal.classList.remove('hidden');
+        cameraModal.style.display = 'flex';
+      } catch (err) {
+        console.error('[BillBaato camera]', err && err.name, err && err.message);
+        // Live camera failed (denied, no camera, or blocked) — fall back to
+        // the native camera instead of sending the user to the gallery.
+        showMsg(msgBox, 'The live camera did not open. Opening the camera instead…', 'info');
+        openNativeCamera();
+      }
+    });
+    document.getElementById('closeCameraBtn').addEventListener('click', stopCamera);
+    document.getElementById('capturePhotoBtn').addEventListener('click', async () => {
+      if (!cameraVideo.videoWidth) { showMsg(msgBox, 'The camera is still starting. Wait a second and tap Capture again.'); return; }
+      const canvas = document.createElement('canvas');
+      canvas.width = cameraVideo.videoWidth;
+      canvas.height = cameraVideo.videoHeight;
+      canvas.getContext('2d').drawImage(cameraVideo, 0, 0);
+      stopCamera();
+      const blob = await new Promise((res) => canvas.toBlob(res, 'image/jpeg', 0.85));
+      if (!blob) { showMsg(msgBox, 'Could not take the photo. Try again.'); return; }
+      hideMsg(msgBox);
+      await runOcr(blob, 'camera-photo.jpg');
+    });
+
+    document.getElementById('saveBillBtn').addEventListener('click', async () => {
+      hideMsg(msgBox);
+      if (!items.length) { showMsg(msgBox, 'Add at least one item first.'); return; }
+      const upi = document.getElementById('hostUpiId').value.trim();
+      if (upi && !validUpiId(upi)) { showMsg(msgBox, 'That UPI ID does not look right. It should look like name@bank, e.g. krishna@okhdfc.'); return; }
+      const billData = currentBillDraft();
+      if (!validAmount(billData.totalAmount)) { showMsg(msgBox, 'The total is not right. Check the prices.'); return; }
+
+      if (isGuest || !currentUser) {
+        const data = guestLoad();
+        const id = guestBillId();
+        const bill = { id, ...billData, updatedAt: new Date().toISOString() };
+        data.bills.push(bill);
+        guestSave(data);
+        upsertBill(bill); // history (this device)
+        const shareUrl = `${window.location.origin}${window.location.pathname.replace('host.html', '')}bill.html?billId=${id}`;
+        document.getElementById('billShareUrl').value = shareUrl;
+        document.getElementById('shareBox').classList.remove('hidden');
+        showMsg(msgBox, 'Saved on this phone only. Share the link — your friends can see it without signing in.', 'ok');
+        return;
+      }
+
+      try {
+        const bill = { ...billData, updatedAt: serverTimestamp() };
+        await setDoc(doc(db, 'bills', currentBillId), bill);
+        upsertBill({ ...billData, id: currentBillId, updatedAt: new Date().toISOString() }); // history (this device)
+        const shareUrl = `${window.location.origin}${window.location.pathname.replace('host.html', '')}bill.html?billId=${currentBillId}`;
+        document.getElementById('billShareUrl').value = shareUrl;
+        document.getElementById('shareBox').classList.remove('hidden');
+        showMsg(msgBox, 'Bill saved! Share the link — your friends can see it without signing in.', 'ok');
+      } catch (err) {
+        console.error('[BillBaato save]', err);
+        // Cloud save failed — on Krishna's project the Firestore rules in
+        // firestore.rules were NEVER deployed (live rules still deny
+        // writes: an unauthenticated probe of the bills collection gets
+        // 403 PERMISSION_DENIED, so a signed-in setDoc is refused too).
+        // Do NOT leave him with a dead error and no link: save the bill
+        // on this device and give him a link that opens on THIS phone.
+        // Say so plainly: it will not open on friends' phones until the
+        // cloud rules are switched on (firebase deploy --only
+        // firestore:rules, or paste the rules in the Firebase console).
+        const data = guestLoad();
+        const id = guestBillId();
+        const localBill = { id, ...billData, updatedAt: new Date().toISOString() };
+        data.bills.push(localBill);
+        guestSave(data);
+        upsertBill(localBill); // history (this device)
+        const shareUrl = `${window.location.origin}${window.location.pathname.replace('host.html', '')}bill.html?billId=${id}`;
+        document.getElementById('billShareUrl').value = shareUrl;
+        document.getElementById('shareBox').classList.remove('hidden');
+        showMsg(msgBox, 'Online saving is not switched on, so this bill is saved on this phone only. The link above opens the bill on this phone. Share it again after online saving is switched on, so it opens on your friends’ phones too.', 'info');
+      }
+    });
+
+    document.getElementById('copyLinkBtn').addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(document.getElementById('billShareUrl').value);
+        showMsg(msgBox, 'Link copied!', 'ok');
+      } catch { showMsg(msgBox, 'Copy the link by hand — your phone blocked the copy button.'); }
+    });
+
+    refreshPeopleUI();
+  </script>
+  <script>
+    // Light/dark toggle (plain script — works even if the module above fails).
+    (function () {
+      var btn = document.getElementById('themeToggle');
+      function label() { btn.textContent = document.body.classList.contains('light') ? 'Dark mode' : 'Light mode'; }
+      if (btn) {
+        label();
+        btn.addEventListener('click', function () {
+          document.body.classList.toggle('light');
+          try { localStorage.setItem('billbaato_theme', document.body.classList.contains('light') ? 'light' : 'dark'); } catch (e) { /* ignore */ }
+          label();
+        });
+      }
+    })();
+  </script>
+</body>
+</html>

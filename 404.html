@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://www.gstatic.com https://cdn.jsdelivr.net https://www.google.com https://www.recaptcha.net 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; connect-src 'self' https://*.googleapis.com https://*.firebaseio.com https://*.firebaseapp.com wss://*.firebaseio.com; img-src 'self' data:; frame-src 'self' https://*.firebaseapp.com https://www.google.com https://www.recaptcha.net;">
+  <title>Page Not Found — BillBaato</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+</head>
+<body>
+  <script>
+    (function () { try { if (localStorage.getItem('billbaato_theme') === 'light') document.body.classList.add('light'); } catch (e) { /* ignore */ } })();
+  </script>
+  <div class="particles" id="particles"></div>
+
+  <main class="relative z-10 min-h-screen flex items-center justify-center p-4">
+    <div class="dark-card w-full max-w-md p-8 rise" style="text-align:center">
+      <div class="coin-stage coin-glow rise rise-1"><canvas id="coinCanvas"></canvas></div>
+
+      <p class="rise rise-2 gold-text big-404" style="font-size:72px; font-weight:800; line-height:1; margin:8px 0 0">404</p>
+      <h1 class="rise rise-2" style="font-size:24px; font-weight:800; margin:12px 0 0">This page is not here.</h1>
+      <p class="rise rise-3" style="color:var(--muted); font-size:14px; line-height:1.6; margin:10px 0 0">
+        This page does not exist, or the link is old. Don't worry — your bills are safe. Start again below.
+      </p>
+
+      <div class="rise rise-3" style="display:grid; gap:10px; margin-top:24px">
+        <a href="index.html" class="btn-primary" style="padding:13px; border-radius:14px; text-decoration:none; display:block">Go home</a>
+        <a href="host.html" class="btn-secondary" style="padding:12px; border-radius:14px; text-decoration:none; display:block; font-weight:700">Make a bill</a>
+        <a href="account.html" class="btn-secondary" style="padding:12px; border-radius:14px; text-decoration:none; display:block; font-weight:700">My Account</a>
+      </div>
+
+      <p class="rise rise-4" style="color:var(--muted); font-size:12px; margin:20px 0 0">
+        BillBaato — Split bills with friends, settle up effortlessly.
+      </p>
+    </div>
+  </main>
+
+  <script type="module">
+    import { initCoin } from './coin.js';
+
+    try { initCoin('coinCanvas'); } catch (e) { /* coin failed, page still works */ }
+
+    // Green floating particles (no emoji, no images) — same as the other pages.
+    const pWrap = document.getElementById('particles');
+    for (let i = 0; i < 14; i++) {
+      const s = document.createElement('span');
+      s.className = 'particle';
+      const size = 6 + Math.random() * 14;
+      s.style.cssText = `left:${Math.random() * 96}%; width:${size}px; height:${size}px; animation-duration:${14 + Math.random() * 10}s; animation-delay:${Math.random() * 8}s;`;
+      pWrap.appendChild(s);
+    }
+  </script>
+<script src="scroll-reveal.js" defer></script>
+</body>
+</html>

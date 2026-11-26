@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://www.gstatic.com https://cdn.jsdelivr.net https://www.google.com https://www.recaptcha.net 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; connect-src 'self' https://*.googleapis.com https://*.firebaseio.com https://*.firebaseapp.com wss://*.firebaseio.com; img-src 'self' data:; frame-src 'self' https://*.firebaseapp.com https://www.google.com https://www.recaptcha.net;">
+  <title>Opening your bill — BillBaato</title>
+  <link rel="stylesheet" href="style.css">
+  <script>
+    // Safety net (20 Nov 2026): there is no "hostbill" page in BillBaato —
+    // the bill page is bill.html. A shared link that says hostbill.html
+    // (e.g. typed or copied wrong) used to land on a 404. This page
+    // sends it straight to the real bill page, keeping the same billId.
+    (function () {
+      try {
+        var q = new URLSearchParams(window.location.search);
+        var id = q.get('billId');
+        var target = 'bill.html' + (id ? '?billId=' + encodeURIComponent(id) : '');
+        window.location.replace(target);
+      } catch (e) { /* fall through to the link below */ }
+    })();
+  </script>
+</head>
+<body>
+  <script>
+    (function () { try { if (localStorage.getItem('billbaato_theme') === 'light') document.body.classList.add('light'); } catch (e) { /* ignore */ } })();
+  </script>
+  <div class="particles" id="particles"></div>
+
+  <main class="relative z-10 min-h-screen flex items-center justify-center p-4">
+    <div class="dark-card w-full max-w-md p-8 rise" style="text-align:center">
+      <h1 class="rise rise-1" style="font-size:24px; font-weight:800; margin:0">Opening your bill…</h1>
+      <p class="rise rise-2" style="color:var(--muted); font-size:14px; line-height:1.6; margin:10px 0 0">
+        Taking you to your bill. If nothing happens, tap below.
+      </p>
+      <div class="rise rise-3" style="display:grid; gap:10px; margin-top:24px">
+        <a href="bill.html" id="openBillLink" class="btn-primary" style="padding:13px; border-radius:14px; text-decoration:none; display:block">Open the bill</a>
+        <a href="index.html" class="btn-secondary" style="padding:12px; border-radius:14px; text-decoration:none; display:block; font-weight:700">Go home</a>
+      </div>
+      <p class="rise rise-4" style="color:var(--muted); font-size:12px; margin:20px 0 0">
+        BillBaato — Split bills with friends, settle up effortlessly.
+      </p>
+    </div>
+  </main>
+
+  <script>
+    // Keep the fallback button pointing at the same bill, in case the
+    // instant redirect above did not run.
+    (function () {
+      try {
+        var id = new URLSearchParams(window.location.search).get('billId');
+        if (id) document.getElementById('openBillLink').href = 'bill.html?billId=' + encodeURIComponent(id);
+      } catch (e) { /* leave the plain bill.html link */ }
+      var pWrap = document.getElementById('particles');
+      for (var i = 0; i < 14; i++) {
+        var s = document.createElement('span');
+        s.className = 'particle';
+        var size = 6 + Math.random() * 14;
+        s.style.cssText = 'left:' + (Math.random() * 96) + '%; width:' + size + 'px; height:' + size + 'px; animation-duration:' + (14 + Math.random() * 10) + 's; animation-delay:' + (Math.random() * 8) + 's;';
+        pWrap.appendChild(s);
+      }
+    })();
+  </script>
+<script src="scroll-reveal.js" defer></script>
+</body>
+</html>

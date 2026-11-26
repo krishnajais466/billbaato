@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://www.gstatic.com https://cdn.jsdelivr.net https://www.google.com https://www.recaptcha.net 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; connect-src 'self' https://*.googleapis.com https://*.firebaseio.com https://*.firebaseapp.com https://cdn.jsdelivr.net wss://*.firebaseio.com; img-src 'self' data:; frame-src 'self' https://*.firebaseapp.com https://www.google.com https://www.recaptcha.net; worker-src 'self' blob: https://cdn.jsdelivr.net;">
+  <title>BillBaato — Split bills with friends, settle up effortlessly</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+</head>
+<body>
+  <script>
+    // Light/dark theme, applied before anything paints. Saved per device.
+    (function () { try { if (localStorage.getItem('billbaato_theme') === 'light') document.body.classList.add('light'); } catch (e) { /* ignore */ } })();
+  </script>
+  <div class="particles" id="particles"></div>
+
+  <nav class="topnav rise" aria-label="Main navigation"><a href="index.html" class="nav-brand"><span class="nav-brand-mark">₹</span> BillBaato</a> <div class="nav-links" id="navLinks"><a href="index.html" class="active">Home</a> <a href="groups.html">Groups</a> <a href="history.html">History</a> <a href="summary.html">This Month</a> <a href="login.html" class="nav-signin" id="navSignInLink">Sign in</a><button type="button" class="nav-signout" id="navSignOutLink" hidden>Sign out</button></div> <button id="themeToggle" type="button">Light mode</button> <button id="navToggle" class="nav-toggle" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="mobileMenu"><span></span><span></span><span></span></button></nav>
+<div class="mobile-menu" id="mobileMenu"><a href="index.html" class="active">Home</a><a href="groups.html">Groups</a><a href="history.html">History</a><a href="summary.html">This Month</a><a href="account.html">My Account</a><a href="login.html" class="mobile-signin" id="mobileSignInLink">Sign in</a><button type="button" class="mobile-signout" id="navSignOut" hidden>Sign out</button></div>
+<script src="nav.js"></script>
+<script src="scroll-reveal.js" defer></script>
+<script type="module" src="nav-auth.js"></script>
+
+  <main class="relative z-10 page-wrap" style="max-width:1080px; margin:0 auto; padding:16px; display:grid; gap:28px">
+
+    <!-- HERO -->
+    <section class="hero-grid" style="padding:8px 8px 0">
+      <div class="rise rise-1">
+        <div class="coin-stage coin-glow"><canvas id="coinCanvas"></canvas></div>
+        <h1 class="text-3xl font-extrabold" style="margin:8px 0 0; font-size:40px; line-height:1.1">Bill<span class="gold-text">Baato</span></h1>
+        <p style="font-size:18px; line-height:1.55; color:var(--muted); margin:8px 0 0">Split bills with friends. Easy and quick. No hard maths, no chasing friends for money.</p>
+        <div class="hero-cta" style="display:flex; gap:10px; flex-wrap:wrap; margin-top:14px">
+          <a href="login.html" class="btn-primary" style="padding:15px 26px; border-radius:16px; font-size:16px; text-decoration:none">Generate a bill →</a>
+          <a href="bill.html?billId=demo" class="btn-secondary" style="padding:15px 22px; border-radius:16px; font-size:15px; font-weight:700; text-decoration:none">Try it without signing in</a>
+        </div>
+        <p class="text-xs" style="color:var(--muted); margin:14px 0 0">Free to look around. Sign in only when you want to make and share a bill.</p>
+      </div>
+      <!-- Example bill card -->
+      <div class="dark-card rise rise-2 pop" style="padding:24px; display:grid; gap:14px">
+        <p class="text-xs font-bold uppercase" style="color:var(--green); letter-spacing:.12em; margin:0">Example — dinner with friends</p>
+        <div style="display:flex; justify-content:space-between; align-items:baseline">
+          <span class="font-bold">Dinner at the cafe</span>
+          <span class="font-extrabold" style="font-size:24px; color:#86efac">₹900</span>
+        </div>
+        <p class="text-sm" style="color:var(--muted); margin:0">Aarav paid the full ₹900. Shared by 3 people, that is <strong style="color:var(--text)">₹300 each</strong>.</p>
+        <div style="display:grid; gap:8px">
+          <div class="transfer-row row-in"><span><strong>Meera</strong> owes <strong>Aarav</strong></span><strong style="color:#86efac">₹300</strong></div>
+          <div class="transfer-row row-in"><span><strong>Rohan</strong> owes <strong>Aarav</strong></span><strong style="color:#86efac">₹300</strong></div>
+        </div>
+        <p class="text-xs" style="color:var(--muted); margin:0">Nobody has to do the maths. BillBaato shows who owes whom.</p>
+      </div>
+    </section>
+
+    <!-- CONCEPT -->
+    <section class="dark-card rise rise-2" style="padding:28px; display:grid; gap:12px">
+      <h2 class="text-2xl font-extrabold" style="margin:0">What is BillBaato?</h2>
+      <p style="font-size:15px; line-height:1.7; color:var(--muted); margin:0">BillBaato is a simple bill splitter for friends. One person pays for dinner, a trip hotel, or movie tickets — and BillBaato works out who owes whom, down to the rupee. No sheets, no fights in the group chat, no money forgotten.</p>
+      <p style="font-size:15px; line-height:1.7; color:var(--muted); margin:0">It works for dinner, trips, hostel life, office lunches — any time friends spend money together.</p>
+    </section>
+
+    <!-- HOW IT WORKS -->
+    <section id="how" style="display:grid; gap:16px">
+      <h2 class="text-2xl font-extrabold rise rise-2" style="margin:0">How to use it — 4 easy steps</h2>
+      <div class="steps-grid">
+        <div class="dark-card rise rise-2" style="padding:22px; display:grid; gap:8px">
+          <span style="font-size:28px; font-weight:800; color:var(--gold)">1</span>
+          <h3 style="margin:0; font-size:16px">Add your people</h3>
+          <p class="text-sm" style="color:var(--muted); margin:0; line-height:1.6">Step 1 — Add your friends, or pick a saved group — hostel, trip, office — so you never type the same names twice.</p>
+        </div>
+        <div class="dark-card rise rise-3" style="padding:22px; display:grid; gap:8px">
+          <span style="font-size:28px; font-weight:800; color:var(--gold)">2</span>
+          <h3 style="margin:0; font-size:16px">Add expenses</h3>
+          <p class="text-sm" style="color:var(--muted); margin:0; line-height:1.6">Step 2 — Type the items by hand, or take a photo of the bill. The items and prices fill in on their own.</p>
+        </div>
+        <div class="dark-card rise rise-4" style="padding:22px; display:grid; gap:8px">
+          <span style="font-size:28px; font-weight:800; color:var(--gold)">3</span>
+          <h3 style="margin:0; font-size:16px">Split it your way</h3>
+          <p class="text-sm" style="color:var(--muted); margin:0; line-height:1.6">Step 3 — Split it equally, or by what each person had. One friend takes only the drinks, another only the food.</p>
+        </div>
+        <div class="dark-card rise rise-5" style="padding:22px; display:grid; gap:8px">
+          <span style="font-size:28px; font-weight:800; color:var(--gold)">4</span>
+          <h3 style="margin:0; font-size:16px">See who owes whom</h3>
+          <p class="text-sm" style="color:var(--muted); margin:0; line-height:1.6">Step 4 — See a plain list — “Rohan owes Aarav ₹175”. Share the link, remind on WhatsApp, and mark it paid in one tap.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- FEATURES -->
+    <section style="display:grid; gap:16px">
+      <h2 class="text-2xl font-extrabold rise rise-2" style="margin:0">Everything in one place</h2>
+      <div class="feature-grid">
+        <div class="dark-card rise rise-2" style="padding:22px; display:grid; gap:8px">
+          <h3 style="margin:0; font-size:16px">📷 Split by photo</h3>
+          <p class="text-sm" style="color:var(--muted); margin:0; line-height:1.6">Take a photo of the bill. The items and prices fill in on their own. No typing.</p>
+        </div>
+        <div class="dark-card rise rise-3" style="padding:22px; display:grid; gap:8px">
+          <h3 style="margin:0; font-size:16px">🔗 Share link</h3>
+          <p class="text-sm" style="color:var(--muted); margin:0; line-height:1.6">Friends open the link and see what they owe. No app to install. No sign-in needed to see it.</p>
+        </div>
+        <div class="dark-card rise rise-4" style="padding:22px; display:grid; gap:8px">
+          <h3 style="margin:0; font-size:16px">💬 Gentle reminders</h3>
+          <p class="text-sm" style="color:var(--muted); margin:0; line-height:1.6">Send a kind WhatsApp reminder to anyone who still owes.</p>
+        </div>
+        <div class="dark-card rise rise-2" style="padding:22px; display:grid; gap:8px">
+          <h3 style="margin:0; font-size:16px">👥 Groups</h3>
+          <p class="text-sm" style="color:var(--muted); margin:0; line-height:1.6">Save your usual groups — hostel, trip, office — and use them for every bill.</p>
+        </div>
+        <div class="dark-card rise rise-3" style="padding:22px; display:grid; gap:8px">
+          <h3 style="margin:0; font-size:16px">🕘 History</h3>
+          <p class="text-sm" style="color:var(--muted); margin:0; line-height:1.6">Old bills saved, so you can check who paid last time.</p>
+        </div>
+        <div class="dark-card rise rise-4" style="padding:22px; display:grid; gap:8px">
+          <h3 style="margin:0; font-size:16px">📊 Monthly summary</h3>
+          <p class="text-sm" style="color:var(--muted); margin:0; line-height:1.6">See how much you spent with friends this month.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- CTA -->
+    <section class="dark-card rise rise-3" style="padding:32px; text-align:center; display:grid; gap:14px">
+      <h2 class="text-2xl font-extrabold" style="margin:0">Ready to split your next bill?</h2>
+      <p class="text-sm" style="color:var(--muted); margin:0">It takes less than a minute. Sign in with Google, or carry on as a guest.</p>
+      <div style="display:flex; gap:10px; flex-wrap:wrap; justify-content:center">
+        <a href="login.html" class="btn-primary" style="padding:15px 26px; border-radius:16px; font-size:16px; text-decoration:none">Generate a bill →</a>
+        <a href="login.html" class="btn-secondary" style="padding:15px 22px; border-radius:16px; font-size:15px; font-weight:700; text-decoration:none">Host a bill</a>
+      </div>
+    </section>
+
+    <p class="text-xs text-center" style="color:var(--muted); margin:0 0 12px">BillBaato — Split bills with friends, settle up effortlessly.</p>
+  </main>
+
+  <script type="module">
+    import { initCoin } from './coin.js';
+    try { initCoin('coinCanvas'); } catch (e) { /* coin failed, page still works */ }
+    const pWrap = document.getElementById('particles');
+    for (let i = 0; i < 18; i++) {
+      const s = document.createElement('span');
+      s.className = 'particle';
+      const size = 6 + Math.random() * 14;
+      s.style.cssText = `left:${Math.random() * 96}%; width:${size}px; height:${size}px; animation-duration:${14 + Math.random() * 10}s; animation-delay:${Math.random() * 8}s;`;
+      pWrap.appendChild(s);
+    }
+  </script>
+  <script>
+    // Light/dark toggle (plain script — works even if the module above fails).
+    (function () {
+      var btn = document.getElementById('themeToggle');
+      function label() { btn.textContent = document.body.classList.contains('light') ? 'Dark mode' : 'Light mode'; }
+      if (btn) {
+        label();
+        btn.addEventListener('click', function () {
+          document.body.classList.toggle('light');
+          try { localStorage.setItem('billbaato_theme', document.body.classList.contains('light') ? 'light' : 'dark'); } catch (e) { /* ignore */ }
+          label();
+        });
+      }
+    })();
+  </script>
+</body>
+</html>

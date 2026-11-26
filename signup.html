@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://www.gstatic.com https://cdn.jsdelivr.net https://www.google.com https://www.recaptcha.net 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; connect-src 'self' https://*.googleapis.com https://*.firebaseio.com https://*.firebaseapp.com https://cdn.jsdelivr.net wss://*.firebaseio.com; img-src 'self' data:; frame-src 'self' https://*.firebaseapp.com https://www.google.com https://www.recaptcha.net; worker-src 'self' blob: https://cdn.jsdelivr.net;">
+  <title>BillBaato — Make an account</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+  <style>
+    .pw-wrap { position: relative; }
+    .pw-wrap .field { padding-right: 64px; }
+    .pw-toggle { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); background: none; border: none; color: var(--green); font-weight: 700; font-size: 13px; cursor: pointer; padding: 8px; min-height: 44px; }
+    .link-btn { background: none; border: none; padding: 0; color: var(--green); font-weight: 700; cursor: pointer; font-size: 13px; }
+    .link-btn:hover { text-decoration: underline; }
+    /* Strong page-load entrance (20 Nov 2026): the sign-up card slides up
+       big + pops in clearly. Beats .rise (higher specificity, same page). */
+    @keyframes signupCardIn {
+      from { opacity: 0; transform: translateY(64px) scale(0.94); }
+      60% { opacity: 1; transform: translateY(-6px) scale(1.01); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .dark-card.rise { animation: signupCardIn 0.9s cubic-bezier(0.22, 1, 0.36, 1) both; }
+    @media (prefers-reduced-motion: reduce) {
+      .dark-card.rise { animation: none; }
+    }
+  </style>
+</head>
+<body>
+  <script>
+    (function () { try { if (localStorage.getItem('billbaato_theme') === 'light') document.body.classList.add('light'); } catch (e) { /* ignore */ } })();
+  </script>
+  <div class="particles" id="particles"></div>
+
+  <nav class="topnav rise" aria-label="Main navigation"><a href="index.html" class="nav-brand"><span class="nav-brand-mark">₹</span> BillBaato</a> <div class="nav-links" id="navLinks"><a href="index.html">Home</a> <a href="groups.html">Groups</a> <a href="history.html">History</a> <a href="summary.html">This Month</a> <a href="login.html" class="nav-signin active" id="navSignInLink">Sign in</a><button type="button" class="nav-signout" id="navSignOutLink" hidden>Sign out</button></div> <button id="themeToggle" type="button">Light mode</button> <button id="navToggle" class="nav-toggle" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="mobileMenu"><span></span><span></span><span></span></button></nav>
+<div class="mobile-menu" id="mobileMenu"><a href="index.html">Home</a><a href="groups.html">Groups</a><a href="history.html">History</a><a href="summary.html">This Month</a><a href="account.html">My Account</a><a href="login.html" class="mobile-signin active" id="mobileSignInLink">Sign in</a><button type="button" class="mobile-signout" id="navSignOut" hidden>Sign out</button></div>
+<script src="nav.js"></script>
+<script src="scroll-reveal.js" defer></script>
+<script type="module" src="nav-auth.js"></script>
+
+  <main class="relative z-10 flex items-start justify-center p-4 pt-2">
+    <div class="dark-card w-full max-w-md p-8 rise">
+      <div class="text-center mb-2 rise rise-1">
+        <div class="coin-stage coin-glow"><canvas id="coinCanvas"></canvas></div>
+        <h1 class="text-3xl font-extrabold" style="margin:0">Make an account</h1>
+        <p class="text-sm" style="color:var(--muted); margin:6px 0 0">Join BillBaato and save your bills online.</p>
+      </div>
+
+      <div id="signupMsg" class="msg msg-error hidden" role="alert"></div>
+
+      <div class="rise rise-2" style="display:grid; gap:10px; margin-top:18px">
+        <input id="suName" type="text" autocomplete="name" placeholder="Your name" maxlength="40" class="field">
+        <input id="suEmail" type="email" inputmode="email" autocomplete="email" placeholder="Email address" class="field">
+        <div class="pw-wrap">
+          <input id="suPassword" type="password" autocomplete="new-password" placeholder="Password (6 letters or more)" class="field">
+          <button id="suPwToggle" type="button" class="pw-toggle" aria-label="Show password">Show</button>
+        </div>
+        <div class="pw-wrap">
+          <input id="suConfirm" type="password" autocomplete="new-password" placeholder="Confirm password" class="field">
+          <button id="suConfirmToggle" type="button" class="pw-toggle" aria-label="Show password">Show</button>
+        </div>
+        <button id="signupBtn" class="btn-primary w-full rise rise-3" style="padding:13px; border-radius:14px">Make my account</button>
+        <label style="display:flex; align-items:center; gap:10px; min-height:44px; cursor:pointer; font-size:14px; font-weight:600">
+          <input id="rememberMe" type="checkbox" checked style="width:20px; height:20px; accent-color:#22c55e; cursor:pointer"> Keep me signed in on this phone
+        </label>
+        <p class="text-xs text-center rise rise-4" style="color:var(--muted); margin:2px 0 0">
+          <a href="login.html" style="color:var(--green); font-weight:700">Already have an account? Sign in</a>
+        </p>
+        <p class="text-xs text-center rise rise-4" style="margin:10px 0 0"><a href="index.html" style="color:var(--green); font-weight:700">← Go home</a></p>
+      </div>
+    </div>
+  </main>
+
+  <script type="module">
+    window.__bb_auth_ready = true;
+    import { auth, createUserWithEmailAndPassword, updateProfile, onAuthStateChanged, setPersistence, browserLocalPersistence, browserSessionPersistence } from './firebase-config.js';
+    import { showMsg, hideMsg, validName, validEmail, validPassword, authErrorMessage, saveProfileName, saveSignedInProfile } from './app-core.js';
+    import { initCoin } from './coin.js';
+
+    try { initCoin('coinCanvas'); } catch (e) { /* coin failed, page still works */ }
+
+    const pWrap = document.getElementById('particles');
+    for (let i = 0; i < 18; i++) {
+      const s = document.createElement('span');
+      s.className = 'particle';
+      const size = 6 + Math.random() * 14;
+      s.style.cssText = `left:${Math.random() * 96}%; width:${size}px; height:${size}px; animation-duration:${14 + Math.random() * 10}s; animation-delay:${Math.random() * 8}s;`;
+      pWrap.appendChild(s);
+    }
+
+    const msgBox = document.getElementById('signupMsg');
+
+    // ---- Remember me (20 Nov 2026) ---- same as login.html: checked =
+    // stay signed in on this device (local persistence), unchecked = sign
+    // out when the browser closes (session persistence). Applied with
+    // setPersistence BEFORE creating the account.
+    const REMEMBER_KEY = 'billbaato_remember';
+    function rememberMeChecked() {
+      const box = document.getElementById('rememberMe');
+      return box ? box.checked : true;
+    }
+    try {
+      const saved = localStorage.getItem(REMEMBER_KEY);
+      const box = document.getElementById('rememberMe');
+      if (box && saved !== null) box.checked = saved === '1';
+    } catch { /* storage blocked — default stays checked */ }
+    async function applyPersistence() {
+      const checked = rememberMeChecked();
+      try { localStorage.setItem(REMEMBER_KEY, checked ? '1' : '0'); } catch { /* ignore */ }
+      try {
+        await setPersistence(auth, checked ? browserLocalPersistence : browserSessionPersistence);
+      } catch (e) { console.warn('[BillBaato persistence]', e); }
+    }
+
+    function redirectUser() {
+      const target = sessionStorage.getItem('billbaato_redirect') || 'host.html';
+      sessionStorage.removeItem('billbaato_redirect');
+      window.location.href = target;
+    }
+
+    onAuthStateChanged(auth, (user) => {
+      // A just-signed-out user must not be bounced back in (see login.html).
+      if (sessionStorage.getItem('billbaato_signed_out') === '1') {
+        sessionStorage.removeItem('billbaato_signed_out');
+        return;
+      }
+      if (user) redirectUser();
+    });
+
+    function wirePwToggle(btnId, inputId) {
+      const btn = document.getElementById(btnId);
+      const input = document.getElementById(inputId);
+      btn.addEventListener('click', () => {
+        const show = input.type === 'password';
+        input.type = show ? 'text' : 'password';
+        btn.textContent = show ? 'Hide' : 'Show';
+        btn.setAttribute('aria-label', show ? 'Hide password' : 'Show password');
+      });
+    }
+    wirePwToggle('suPwToggle', 'suPassword');
+    wirePwToggle('suConfirmToggle', 'suConfirm');
+
+    document.getElementById('signupBtn').addEventListener('click', async () => {
+      hideMsg(msgBox);
+      const name = document.getElementById('suName').value.trim();
+      const email = document.getElementById('suEmail').value.trim();
+      const password = document.getElementById('suPassword').value;
+      const confirm = document.getElementById('suConfirm').value;
+      if (!validName(name)) { showMsg(msgBox, 'Enter your name (2–40 characters).'); return; }
+      if (!validEmail(email)) { showMsg(msgBox, 'Enter a valid email address, e.g. you@example.com.'); return; }
+      if (!validPassword(password)) { showMsg(msgBox, 'Choose a password with at least 6 characters.'); return; }
+      if (password !== confirm) { showMsg(msgBox, 'The two passwords do not match. Type them again.'); return; }
+      try {
+        await applyPersistence();
+        const res = await createUserWithEmailAndPassword(auth, email, password);
+        await updateProfile(res.user, { displayName: name });
+        // Save the name on this device too — the Account page uses it if
+        // the Firebase profile has no displayName yet.
+        saveProfileName(name);
+        await saveSignedInProfile(res.user);
+        redirectUser();
+      } catch (err) {
+        console.error('[BillBaato sign-up]', err && err.code, err && err.message);
+        showMsg(msgBox, authErrorMessage(err));
+      }
+    });
+  </script>
+
+  <script>
+    (function () {
+      var btn = document.getElementById('themeToggle');
+      function label() { btn.textContent = document.body.classList.contains('light') ? 'Dark mode' : 'Light mode'; }
+      if (btn) {
+        label();
+        btn.addEventListener('click', function () {
+          document.body.classList.toggle('light');
+          try { localStorage.setItem('billbaato_theme', document.body.classList.contains('light') ? 'light' : 'dark'); } catch (e) { /* ignore */ }
+          label();
+        });
+      }
+    })();
+  </script>
+</body>
+</html>

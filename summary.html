@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://www.gstatic.com https://cdn.jsdelivr.net https://www.google.com https://www.recaptcha.net 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; connect-src 'self' https://*.googleapis.com https://*.firebaseio.com https://*.firebaseapp.com https://cdn.jsdelivr.net wss://*.firebaseio.com; img-src 'self' data:; frame-src 'self' https://*.firebaseapp.com https://www.google.com https://www.recaptcha.net; worker-src 'self' blob: https://cdn.jsdelivr.net;">
+  <title>BillBaato — This Month</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+</head>
+<body>
+  <script>
+    (function () { try { if (localStorage.getItem('billbaato_theme') === 'light') document.body.classList.add('light'); } catch (e) { /* ignore */ } })();
+  </script>
+  <div class="particles" id="particles"></div>
+
+  <nav class="topnav rise" aria-label="Main navigation"><a href="index.html" class="nav-brand"><span class="nav-brand-mark">₹</span> BillBaato</a> <div class="nav-links" id="navLinks"><a href="index.html">Home</a> <a href="groups.html">Groups</a> <a href="history.html">History</a> <a href="summary.html" class="active">This Month</a> <a href="account.html">My Account</a><a href="login.html" class="nav-signin" id="navSignInLink">Sign in</a><button type="button" class="nav-signout" id="navSignOutLink" hidden>Sign out</button></div> <button id="themeToggle" type="button">Light mode</button> <button id="navToggle" class="nav-toggle" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="mobileMenu"><span></span><span></span><span></span></button></nav>
+<div class="mobile-menu" id="mobileMenu"><a href="index.html">Home</a><a href="groups.html">Groups</a><a href="history.html">History</a><a href="summary.html" class="active">This Month</a><a href="account.html">My Account</a><a href="login.html" class="mobile-signin" id="mobileSignInLink">Sign in</a><button type="button" class="mobile-signout" id="navSignOut" hidden>Sign out</button></div>
+<script src="nav.js"></script>
+<script src="scroll-reveal.js" defer></script>
+<script type="module" src="nav-auth.js"></script>
+
+  <div class="relative z-10 max-w-3xl mx-auto p-4 sm:p-8 stack page-wrap" style="display:grid; gap:20px">
+    <header class="dark-card rise app-header" style="display:flex; justify-content:space-between; align-items:center; padding:18px 20px">
+      <div style="display:flex; align-items:center; gap:14px">
+        <div class="coin-stage" style="width:64px; height:64px; margin:0; animation:none"><canvas id="coinCanvas"></canvas></div>
+        <div>
+          <span class="text-xs font-bold uppercase" style="letter-spacing:.15em; color:var(--green)">This Month</span>
+          <h1 class="text-2xl font-extrabold" style="margin:2px 0 0">Spent with friends</h1>
+        </div>
+      </div>
+      <a href="host.html" class="btn-primary" style="padding:9px 14px; border-radius:12px; font-size:12px; font-weight:700; text-decoration:none">Host a bill →</a>
+    </header>
+
+    <div class="dark-card rise rise-1" style="padding:20px; display:flex; gap:12px; flex-wrap:wrap; align-items:center">
+      <label class="text-sm font-bold" for="monthPicker">Month</label>
+      <input id="monthPicker" type="month" class="field" style="max-width:200px">
+      <span class="text-xs" style="color:var(--muted)">These totals are for bills saved on this phone.</span>
+    </div>
+
+    <section class="grid grid-cols-2 gap-4 rise rise-2 stat-grid" style="display:grid; grid-template-columns:1fr 1fr; gap:16px">
+      <div class="dark-card" style="padding:22px">
+        <p class="text-xs font-semibold uppercase" style="color:var(--muted)">Total spent</p>
+        <h2 id="totalSpent" class="text-3xl font-extrabold" style="margin:6px 0">₹0.00</h2>
+        <span id="billCountBadge" class="inline-block text-xs px-3 py-1 rounded-full" style="background:rgba(34,197,94,.15); color:#86efac; border:1px solid rgba(34,197,94,.3)">0 bills</span>
+      </div>
+      <div class="dark-card" style="padding:22px">
+        <p class="text-xs font-semibold uppercase" style="color:var(--muted)">Your share</p>
+        <h2 id="myShare" class="text-3xl font-extrabold" style="margin:6px 0">₹0.00</h2>
+        <span class="inline-block text-xs px-3 py-1 rounded-full" style="background:rgba(245,197,66,.12); color:#fde68a; border:1px solid rgba(245,197,66,.3)">your part of these bills</span>
+      </div>
+    </section>
+
+    <section class="dark-card rise rise-3" style="padding:24px; display:grid; gap:14px">
+      <h2 class="text-base font-extrabold" style="margin:0">Where the money went</h2>
+      <div id="categoryList" style="display:grid; gap:12px"></div>
+    </section>
+
+    <section class="dark-card rise rise-4" style="padding:24px; display:grid; gap:14px">
+      <h2 class="text-base font-extrabold" style="margin:0">By friend</h2>
+      <div id="friendList" style="display:grid; gap:8px"></div>
+    </section>
+  </div>
+
+  <script type="module">
+    import { el, formatINR, loadBills, categoryTotals, categoryLabel, computeSettlement } from './app-core.js';
+    import { initCoin } from './coin.js';
+
+    try { initCoin('coinCanvas'); } catch (e) { /* coin failed, page still works */ }
+    const pWrap = document.getElementById('particles');
+    for (let i = 0; i < 18; i++) {
+      const s = document.createElement('span');
+      s.className = 'particle';
+      const size = 6 + Math.random() * 12;
+      s.style.cssText = `left:${Math.random() * 96}%; width:${size}px; height:${size}px; animation-duration:${15 + Math.random() * 9}s; animation-delay:${Math.random() * 8}s;`;
+      pWrap.appendChild(s);
+    }
+
+    const monthPicker = document.getElementById('monthPicker');
+    const now = new Date();
+    monthPicker.value = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+    monthPicker.addEventListener('change', renderSummary);
+
+    function renderSummary() {
+      const month = monthPicker.value; // YYYY-MM
+      const bills = loadBills().filter((b) => (b.createdAt || '').slice(0, 7) === month);
+      let total = 0;
+      const cats = {};
+      const friendShare = {};
+      const friendPaid = {};
+      bills.forEach((b) => {
+        total += Number(b.totalAmount || 0);
+        Object.entries(categoryTotals(b.items || [])).forEach(([c, amt]) => { cats[c] = (cats[c] || 0) + amt; });
+        const { shares, balances } = computeSettlement(b);
+        Object.entries(shares).forEach(([n, amt]) => { friendShare[n] = (friendShare[n] || 0) + amt; });
+        (b.people || []).forEach((p) => { friendPaid[p.name] = (friendPaid[p.name] || 0) + Number(p.paid || 0); });
+      });
+      document.getElementById('totalSpent').textContent = formatINR(total);
+      document.getElementById('billCountBadge').textContent = `${bills.length} bill${bills.length === 1 ? '' : 's'}`;
+      // "Your share" = the host's share (first person listed) across the month.
+      const firstPerson = bills.length && bills[0].people && bills[0].people[0] ? bills[0].people[0].name : null;
+      document.getElementById('myShare').textContent = formatINR(firstPerson ? (friendShare[firstPerson] || 0) : 0);
+
+      const catList = document.getElementById('categoryList');
+      catList.textContent = '';
+      const catEntries = Object.entries(cats).sort((a, b) => b[1] - a[1]);
+      if (!catEntries.length) {
+        catList.appendChild(el('p', 'No bills this month yet.', 'text-sm'));
+      }
+      catEntries.forEach(([c, amt]) => {
+        const row = document.createElement('div');
+        row.style.cssText = 'display:grid; gap:6px';
+        const top = document.createElement('div');
+        top.style.cssText = 'display:flex; justify-content:space-between; font-size:14px';
+        top.append(el('strong', categoryLabel(c)), el('strong', formatINR(amt)));
+        top.lastChild.style.color = '#86efac';
+        const bar = document.createElement('div');
+        bar.style.cssText = 'height:10px; border-radius:9999px; background:rgba(255,255,255,.08); overflow:hidden';
+        const fill = document.createElement('div');
+        fill.style.cssText = `height:100%; width:${total ? Math.round((amt / total) * 100) : 0}%; background:linear-gradient(90deg, var(--green-dark), var(--green)); border-radius:9999px`;
+        bar.appendChild(fill);
+        row.append(top, bar);
+        catList.appendChild(row);
+      });
+
+      const friendList = document.getElementById('friendList');
+      friendList.textContent = '';
+      const friends = Object.keys(friendShare).sort((a, b) => friendShare[b] - friendShare[a]);
+      if (!friends.length) {
+        friendList.appendChild(el('p', 'No friends in bills this month yet.', 'text-sm'));
+      }
+      friends.forEach((n) => {
+        const row = document.createElement('div');
+        row.className = 'row-in';
+        row.style.cssText = 'display:flex; justify-content:space-between; gap:8px; flex-wrap:wrap; padding:12px 16px; border-radius:12px; background:rgba(255,255,255,.05); border:1px solid rgba(255,255,255,.08)';
+        const left = el('span', n);
+        left.style.fontWeight = '700';
+        const right = el('span', `share ${formatINR(friendShare[n])} · paid ${formatINR(friendPaid[n] || 0)}`);
+        right.style.cssText = 'font-size:13px; color:var(--muted)';
+        row.append(left, right);
+        friendList.appendChild(row);
+      });
+    }
+
+    renderSummary();
+  </script>
+  <script>
+    (function () {
+      var btn = document.getElementById('themeToggle');
+      function label() { btn.textContent = document.body.classList.contains('light') ? 'Dark mode' : 'Light mode'; }
+      if (btn) {
+        label();
+        btn.addEventListener('click', function () {
+          document.body.classList.toggle('light');
+          try { localStorage.setItem('billbaato_theme', document.body.classList.contains('light') ? 'light' : 'dark'); } catch (e) { /* ignore */ }
+          label();
+        });
+      }
+    })();
+  </script>
+</body>
+</html>

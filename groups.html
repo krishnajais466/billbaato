@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://www.gstatic.com https://cdn.jsdelivr.net https://www.google.com https://www.recaptcha.net 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; connect-src 'self' https://*.googleapis.com https://*.firebaseio.com https://*.firebaseapp.com https://cdn.jsdelivr.net wss://*.firebaseio.com; img-src 'self' data:; frame-src 'self' https://*.firebaseapp.com https://www.google.com https://www.recaptcha.net; worker-src 'self' blob: https://cdn.jsdelivr.net;">
+  <title>BillBaato — Groups</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+</head>
+<body>
+  <script>
+    (function () { try { if (localStorage.getItem('billbaato_theme') === 'light') document.body.classList.add('light'); } catch (e) { /* ignore */ } })();
+  </script>
+  <div class="particles" id="particles"></div>
+
+  <nav class="topnav rise" aria-label="Main navigation"><a href="index.html" class="nav-brand"><span class="nav-brand-mark">₹</span> BillBaato</a> <div class="nav-links" id="navLinks"><a href="index.html">Home</a> <a href="groups.html" class="active">Groups</a> <a href="history.html">History</a> <a href="summary.html">This Month</a> <a href="account.html">My Account</a><a href="login.html" class="nav-signin" id="navSignInLink">Sign in</a><button type="button" class="nav-signout" id="navSignOutLink" hidden>Sign out</button></div> <button id="themeToggle" type="button">Light mode</button> <button id="navToggle" class="nav-toggle" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="mobileMenu"><span></span><span></span><span></span></button></nav>
+<div class="mobile-menu" id="mobileMenu"><a href="index.html">Home</a><a href="groups.html" class="active">Groups</a><a href="history.html">History</a><a href="summary.html">This Month</a><a href="account.html">My Account</a><a href="login.html" class="mobile-signin" id="mobileSignInLink">Sign in</a><button type="button" class="mobile-signout" id="navSignOut" hidden>Sign out</button></div>
+<script src="nav.js"></script>
+<script src="scroll-reveal.js" defer></script>
+<script type="module" src="nav-auth.js"></script>
+
+  <div class="relative z-10 max-w-3xl mx-auto p-4 sm:p-8 stack page-wrap" style="display:grid; gap:20px">
+    <header class="dark-card rise app-header" style="display:flex; justify-content:space-between; align-items:center; padding:18px 20px">
+      <div style="display:flex; align-items:center; gap:14px">
+        <div class="coin-stage" style="width:64px; height:64px; margin:0; animation:none"><canvas id="coinCanvas"></canvas></div>
+        <div>
+          <span class="text-xs font-bold uppercase" style="letter-spacing:.15em; color:var(--green)">Groups</span>
+          <h1 class="text-2xl font-extrabold" style="margin:2px 0 0">Your usual groups</h1>
+        </div>
+      </div>
+      <a href="host.html" class="btn-primary" style="padding:9px 14px; border-radius:12px; font-size:12px; font-weight:700; text-decoration:none">Host a bill →</a>
+    </header>
+
+    <div id="groupMsg" class="msg msg-error hidden" role="alert"></div>
+    <p class="text-sm rise rise-1" style="color:var(--muted); margin:0; line-height:1.6">Save your usual friend groups — hostel, trip, office. Then you don't type the same names every time. Pick a group when you make a bill.</p>
+
+    <section class="dark-card rise rise-2" style="padding:24px; display:grid; gap:12px">
+      <h2 class="text-base font-extrabold" style="margin:0" id="formTitle">Make a group</h2>
+      <input id="groupName" type="text" class="field" placeholder="Group name — e.g. Hostel, Goa Trip, Office" maxlength="40">
+      <textarea id="groupPeople" class="field" rows="3" placeholder="People, separated by commas — e.g. Aarav, Meera, Rohan" maxlength="400"></textarea>
+      <div style="display:flex; gap:8px; flex-wrap:wrap">
+        <button id="saveGroupBtn" class="btn-primary" style="padding:13px 22px; border-radius:14px">Save group</button>
+        <button id="cancelEditBtn" class="btn-secondary hidden" style="padding:13px 22px; border-radius:14px; font-weight:700">Cancel</button>
+      </div>
+    </section>
+
+    <section class="rise rise-3" style="display:grid; gap:12px" id="groupList"></section>
+  </div>
+
+  <script type="module">
+    import { el, showMsg, hideMsg, loadGroups, saveGroups } from './app-core.js';
+    import { initCoin } from './coin.js';
+
+    try { initCoin('coinCanvas'); } catch (e) { /* coin failed, page still works */ }
+    const pWrap = document.getElementById('particles');
+    for (let i = 0; i < 18; i++) {
+      const s = document.createElement('span');
+      s.className = 'particle';
+      const size = 6 + Math.random() * 12;
+      s.style.cssText = `left:${Math.random() * 96}%; width:${size}px; height:${size}px; animation-duration:${15 + Math.random() * 9}s; animation-delay:${Math.random() * 8}s;`;
+      pWrap.appendChild(s);
+    }
+
+    const msgBox = document.getElementById('groupMsg');
+    let editingId = null;
+
+    function parsePeople(raw) {
+      return [...new Set(raw.split(',').map((s) => s.trim()).filter(Boolean).slice(0, 20))];
+    }
+
+    function renderGroups() {
+      const list = document.getElementById('groupList');
+      list.textContent = '';
+      const groups = loadGroups();
+      if (!groups.length) {
+        const empty = document.createElement('div');
+        empty.className = 'dark-card';
+        empty.style.cssText = 'padding:24px; text-align:center';
+        empty.appendChild(el('p', 'No groups yet. Create your first group above — e.g. your hostel friends.', 'text-sm'));
+        list.appendChild(empty);
+        return;
+      }
+      groups.forEach((g, gi) => {
+        const card = document.createElement('div');
+        card.className = 'dark-card row-in';
+        card.style.cssText = 'padding:22px; display:grid; gap:12px; animation-delay:' + (gi * 0.06) + 's';
+        const head = document.createElement('div');
+        head.style.cssText = 'display:flex; justify-content:space-between; align-items:center; gap:8px';
+        head.append(el('strong', g.name));
+        const count = el('span', `${g.people.length} people`, 'text-xs');
+        count.style.color = 'var(--muted)';
+        head.appendChild(count);
+        card.appendChild(head);
+        const chips = document.createElement('div');
+        chips.style.cssText = 'display:flex; flex-wrap:wrap; gap:8px';
+        g.people.forEach((p) => {
+          const chip = el('span', p, 'cat-chip');
+          chips.appendChild(chip);
+        });
+        card.appendChild(chips);
+        const actions = document.createElement('div');
+        actions.style.cssText = 'display:flex; gap:8px; flex-wrap:wrap';
+        const use = document.createElement('button');
+        use.textContent = 'Use for a bill →';
+        use.className = 'btn-primary';
+        use.style.cssText = 'padding:10px 16px; border-radius:12px; font-size:13px';
+        use.addEventListener('click', () => {
+          try { sessionStorage.setItem('billbaato_pick_group', g.id); } catch (e) { /* ignore */ }
+          window.location.href = 'host.html';
+        });
+        const edit = document.createElement('button');
+        edit.textContent = 'Edit';
+        edit.className = 'btn-secondary';
+        edit.style.cssText = 'padding:10px 16px; border-radius:12px; font-size:13px; font-weight:700';
+        edit.addEventListener('click', () => {
+          editingId = g.id;
+          document.getElementById('groupName').value = g.name;
+          document.getElementById('groupPeople').value = g.people.join(', ');
+          document.getElementById('formTitle').textContent = 'Edit group';
+          document.getElementById('cancelEditBtn').classList.remove('hidden');
+          document.getElementById('groupName').focus();
+        });
+        const del = document.createElement('button');
+        del.textContent = 'Delete';
+        del.className = 'btn-danger';
+        del.style.cssText = 'padding:10px 16px; border-radius:12px; font-size:13px';
+        del.addEventListener('click', () => {
+          if (!window.confirm(`Delete the group "${g.name}"?`)) return;
+          saveGroups(loadGroups().filter((x) => x.id !== g.id));
+          showMsg(msgBox, 'Group deleted.', 'ok');
+          renderGroups();
+        });
+        actions.append(use, edit, del);
+        card.appendChild(actions);
+        list.appendChild(card);
+      });
+    }
+
+    document.getElementById('saveGroupBtn').addEventListener('click', () => {
+      hideMsg(msgBox);
+      const name = document.getElementById('groupName').value.trim();
+      const people = parsePeople(document.getElementById('groupPeople').value);
+      if (name.length < 2 || name.length > 40) { showMsg(msgBox, 'Enter a group name (2–40 characters).'); return; }
+      if (people.length < 2) { showMsg(msgBox, 'Add at least 2 people, separated by commas.'); return; }
+      const groups = loadGroups();
+      if (editingId) {
+        const g = groups.find((x) => x.id === editingId);
+        if (g) { g.name = name; g.people = people; }
+        showMsg(msgBox, 'Group updated.', 'ok');
+      } else {
+        groups.unshift({ id: 'grp_' + Math.random().toString(36).slice(2, 9), name, people, createdAt: new Date().toISOString() });
+        showMsg(msgBox, 'Group saved.', 'ok');
+      }
+      saveGroups(groups);
+      editingId = null;
+      document.getElementById('groupName').value = '';
+      document.getElementById('groupPeople').value = '';
+      document.getElementById('formTitle').textContent = 'Make a group';
+      document.getElementById('cancelEditBtn').classList.add('hidden');
+      renderGroups();
+    });
+
+    document.getElementById('cancelEditBtn').addEventListener('click', () => {
+      editingId = null;
+      document.getElementById('groupName').value = '';
+      document.getElementById('groupPeople').value = '';
+      document.getElementById('formTitle').textContent = 'Make a group';
+      document.getElementById('cancelEditBtn').classList.add('hidden');
+    });
+
+    renderGroups();
+  </script>
+  <script>
+    (function () {
+      var btn = document.getElementById('themeToggle');
+      function label() { btn.textContent = document.body.classList.contains('light') ? 'Dark mode' : 'Light mode'; }
+      if (btn) {
+        label();
+        btn.addEventListener('click', function () {
+          document.body.classList.toggle('light');
+          try { localStorage.setItem('billbaato_theme', document.body.classList.contains('light') ? 'light' : 'dark'); } catch (e) { /* ignore */ }
+          label();
+        });
+      }
+    })();
+  </script>
+</body>
+</html>

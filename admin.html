@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://www.gstatic.com https://cdn.jsdelivr.net https://www.google.com https://www.recaptcha.net 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; connect-src 'self' https://*.googleapis.com https://*.firebaseio.com https://*.firebaseapp.com wss://*.firebaseio.com; img-src 'self' data:; frame-src 'self' https://*.firebaseapp.com https://www.google.com https://www.recaptcha.net;">
+  <title>BillBaato — Admin</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <script>
+    (function () { try { if (localStorage.getItem('billbaato_theme') === 'light') document.body.classList.add('light'); } catch (e) { /* ignore */ } })();
+  </script>
+  <div class="particles" id="particles"></div>
+
+  <nav class="topnav rise" aria-label="Main navigation">
+    <a href="index.html">Home</a>
+    <a href="groups.html">Groups</a>
+    <a href="history.html">History</a>
+    <a href="summary.html">This Month</a>
+    <a href="account.html">My Account</a>
+    <button id="themeToggle" type="button">Light mode</button>
+  </nav>
+
+  <div class="relative z-10 max-w-5xl mx-auto p-6 sm:p-12 stack" style="display:grid; gap:20px">
+    <div class="dark-card rise app-header" style="display:flex; justify-content:space-between; align-items:center; padding:22px">
+      <div>
+        <h1 class="text-xl font-extrabold" style="margin:0">Admin — all bills</h1>
+        <p class="text-xs" style="color:var(--muted); margin:4px 0 0">See all bills and who has paid.</p>
+      </div>
+      <div class="coin-stage" style="width:64px; height:64px; margin:0">
+        <canvas id="coinCanvas" class="coin-canvas" style="width:64px; height:64px"></canvas>
+      </div>
+      <a href="host.html" class="btn-secondary" style="padding:9px 14px; border-radius:12px; font-size:12px; font-weight:700; text-decoration:none">Back to Host</a>
+    </div>
+
+    <div id="adminMsg" class="msg msg-error hidden" role="alert"></div>
+
+    <div id="adminGate" class="dark-card rise rise-1" style="padding:24px; display:grid; gap:12px">
+      <p class="text-sm" style="margin:0">Only admins can open this page. Sign in with an admin account.</p>
+      <button id="checkAdminBtn" class="btn-primary" style="padding:13px; border-radius:14px">Check if I am an admin</button>
+    </div>
+
+    <div id="adminContent" class="hidden stack" style="display:grid; gap:16px">
+      <div class="admin-stats" style="display:grid; grid-template-columns:repeat(3, 1fr); gap:16px">
+        <div class="dark-card" style="padding:20px">
+          <p class="text-xs uppercase" style="color:var(--muted); font-weight:700; margin:0">Total bills</p>
+          <h3 id="statTotalBills" class="text-2xl font-extrabold" style="margin:6px 0 0">0</h3>
+        </div>
+        <div class="dark-card" style="padding:20px">
+          <p class="text-xs uppercase" style="color:var(--muted); font-weight:700; margin:0">Total money</p>
+          <h3 id="statTotalVolume" class="text-2xl font-extrabold" style="margin:6px 0 0">₹0</h3>
+        </div>
+        <div class="dark-card" style="padding:20px">
+          <p class="text-xs uppercase" style="color:var(--muted); font-weight:700; margin:0">Total items</p>
+          <h3 id="statTotalItems" class="text-2xl font-extrabold" style="margin:6px 0 0">0</h3>
+        </div>
+      </div>
+      <div class="dark-card table-scroll" style="overflow-x:auto">
+        <table style="width:100%; text-align:left; font-size:14px; border-collapse:collapse">
+          <thead style="background:rgba(255,255,255,.05); font-size:12px; color:var(--muted)">
+            <tr><th style="padding:14px">Bill</th><th style="padding:14px">Host</th><th style="padding:14px">Mode</th><th style="padding:14px">Total</th><th style="padding:14px">Items</th><th style="padding:14px">People</th></tr>
+          </thead>
+          <tbody id="adminBillsTable"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    import { auth, db, functions, httpsCallable, onAuthStateChanged, doc, getDoc } from './firebase-config.js';
+    import { el, showMsg, hideMsg } from './app-core.js';
+    import { initCoin } from './coin.js';
+
+    try { initCoin('coinCanvas'); } catch (e) { /* coin failed, page still works */ }
+    const pWrap = document.getElementById('particles');
+    for (let i = 0; i < 18; i++) {
+      const s = document.createElement('span');
+      s.className = 'particle';
+      const size = 6 + Math.random() * 12;
+      s.style.cssText = `left:${Math.random() * 96}%; width:${size}px; height:${size}px; animation-duration:${15 + Math.random() * 9}s; animation-delay:${Math.random() * 8}s;`;
+      pWrap.appendChild(s);
+    }
+
+    for (let i = 0; i < 10; i++) {
+      const s = document.createElement('span');
+      s.className = 'particle';
+      const size = 6 + Math.random() * 12;
+      s.style.cssText = `left:${Math.random() * 96}%; width:${size}px; height:${size}px; animation-duration:${15 + Math.random() * 9}s; animation-delay:${Math.random() * 8}s;`;
+      pWrap.appendChild(s);
+    }
+
+    const msgBox = document.getElementById('adminMsg');
+    let currentUser = null;
+
+    onAuthStateChanged(auth, (user) => {
+      currentUser = user;
+      if (!user && sessionStorage.getItem('billbaato_guest') !== '1') window.location.href = 'login.html';
+    });
+
+    document.getElementById('checkAdminBtn').addEventListener('click', async () => {
+      hideMsg(msgBox);
+      if (!currentUser) { showMsg(msgBox, 'Sign in first — guest accounts cannot open the audit console.'); return; }
+      try {
+        // Admin allow-list lives in Firestore: admins/{uid} = { role: 'admin' }.
+        // Set it up in the Firebase console. No key is stored in this code.
+        const snap = await getDoc(doc(db, 'admins', currentUser.uid));
+        if (!snap.exists()) {
+          showMsg(msgBox, 'This account is not an admin. Ask the owner to make your account an admin.');
+          return;
+        }
+        document.getElementById('adminGate').classList.add('hidden');
+        document.getElementById('adminContent').classList.remove('hidden');
+        loadAllBills();
+      } catch {
+        showMsg(msgBox, 'Could not check. Check your internet and try again.');
+      }
+    });
+
+    async function loadAllBills() {
+      const tbody = document.getElementById('adminBillsTable');
+      tbody.textContent = '';
+      let totalVolume = 0, count = 0, totalItems = 0;
+      try {
+        // Listing all bills is denied by the Firestore rules on purpose —
+        // only the server-side listBills function (which checks the admin
+        // allow-list with the Admin SDK) can return them.
+        const listBills = httpsCallable(functions, 'listBills');
+        const res = await listBills({});
+        const bills = res.data.bills || [];
+        bills.forEach((d) => {
+          count++;
+          const data = d;
+          totalVolume += Number(data.totalAmount || 0);
+          totalItems += (data.items || []).length;
+          const tr = document.createElement('tr');
+          tr.style.borderTop = '1px solid rgba(255,255,255,.06)';
+          const cells = [
+            [d.id, 'font-family:monospace; font-size:12px; font-weight:700; color:#86efac'],
+            [data.hostName || '—', 'font-weight:600'],
+            [data.mode || '—', ''],
+            [`₹${Number(data.totalAmount || 0).toFixed(2)}`, 'font-weight:700'],
+            [`${(data.items || []).length} items`, 'font-size:12px'],
+            [`${(data.people || []).length} people`, 'font-size:12px; color:#86efac']
+          ];
+          cells.forEach(([text, style]) => {
+            const td = document.createElement('td');
+            td.style.cssText = 'padding:14px;' + style;
+            td.textContent = text;
+            tr.appendChild(td);
+          });
+          tbody.appendChild(tr);
+        });
+      } catch {
+        showMsg(msgBox, 'Could not load the bills. Check your internet and try again.');
+      }
+      document.getElementById('statTotalBills').textContent = count;
+      document.getElementById('statTotalVolume').textContent = `₹${totalVolume.toFixed(2)}`;
+      document.getElementById('statTotalItems').textContent = totalItems;
+    }
+  </script>
+  <script>
+    (function () {
+      var btn = document.getElementById('themeToggle');
+      function label() { btn.textContent = document.body.classList.contains('light') ? 'Dark mode' : 'Light mode'; }
+      if (btn) {
+        label();
+        btn.addEventListener('click', function () {
+          document.body.classList.toggle('light');
+          try { localStorage.setItem('billbaato_theme', document.body.classList.contains('light') ? 'light' : 'dark'); } catch (e) { /* ignore */ }
+          label();
+        });
+      }
+    })();
+  </script>
+<script src="scroll-reveal.js" defer></script>
+</body>
+</html>

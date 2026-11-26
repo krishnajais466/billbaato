@@ -1,0 +1,520 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://www.gstatic.com https://cdn.jsdelivr.net https://accounts.google.com https://accounts.googleapis.com 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; connect-src 'self' https://*.googleapis.com https://accounts.google.com https://accounts.googleapis.com https://*.firebaseio.com https://*.firebaseapp.com https://cdn.jsdelivr.net wss://*.firebaseio.com; img-src 'self' data: https://lh3.googleusercontent.com; frame-src 'self' https://*.firebaseapp.com https://accounts.google.com; worker-src 'self' blob: https://cdn.jsdelivr.net;">
+  <title>BillBaato — Sign in</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="https://accounts.google.com/gsi/client" async defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+  <style>
+    /* ---- Card-flip: sign-in front, create-account back (20 Nov 2026) ----
+       The flip lives on its own classes on purpose: .dark-card:hover sets a
+       transform, which would overwrite the back face's rotateY(180deg) and
+       break the flip, so faces carry their own card styling instead. */
+    .flip-scene {
+      width: 100%; max-width: 28rem; perspective: 1400px;
+      /* Strong page-load entrance (20 Nov 2026): the sign-in card slides
+         up big + pops in clearly when you land here from the menu. This
+         rule beats .rise (same specificity, later in the cascade). */
+      animation: loginCardIn 0.9s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+    @keyframes loginCardIn {
+      from { opacity: 0; transform: translateY(64px) scale(0.94) rotateX(6deg); }
+      60% { opacity: 1; transform: translateY(-6px) scale(1.01); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .flip-inner { display: grid; transform-style: preserve-3d; transition: transform 0.7s cubic-bezier(0.22, 1, 0.36, 1); position: relative; }
+    .flip-scene.flipped .flip-inner { transform: rotateY(180deg); }
+    .flip-face {
+      grid-area: 1 / 1; width: 100%; padding: 2rem; box-sizing: border-box;
+      background: var(--card); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
+      border: 1px solid var(--card-border); border-radius: 24px;
+      box-shadow: 0 18px 40px -12px rgba(0, 0, 0, 0.7);
+      backface-visibility: hidden; -webkit-backface-visibility: hidden;
+    }
+    .flip-back { transform: rotateY(180deg); }
+    .flip-scene.flipped .flip-front { pointer-events: none; }
+    .flip-scene:not(.flipped) .flip-back { pointer-events: none; }
+    .link-btn { background: none; border: none; padding: 0; color: var(--green); font-weight: 700; cursor: pointer; font-size: 13px; }
+    .link-btn:hover { text-decoration: underline; }
+    .pw-wrap { position: relative; }
+    .pw-wrap .field { padding-right: 64px; }
+    .pw-toggle { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); background: none; border: none; color: var(--green); font-weight: 700; font-size: 13px; cursor: pointer; padding: 8px; min-height: 44px; }
+    @media (prefers-reduced-motion: reduce) {
+      .flip-inner { transition: none; }
+      .flip-scene { animation: none; }
+    }
+    /* Phones: tighter card padding, no big space above the form. */
+    @media (max-width: 640px) {
+      .flip-face { padding: 20px; }
+    }
+  </style>
+</head>
+<body>
+  <script>
+    (function () { try { if (localStorage.getItem('billbaato_theme') === 'light') document.body.classList.add('light'); } catch (e) { /* ignore */ } })();
+  </script>
+  <div class="particles" id="particles"></div>
+
+  <nav class="topnav rise" aria-label="Main navigation"><a href="index.html" class="nav-brand"><span class="nav-brand-mark">₹</span> BillBaato</a> <div class="nav-links" id="navLinks"><a href="index.html">Home</a> <a href="groups.html">Groups</a> <a href="history.html">History</a> <a href="summary.html">This Month</a> <a href="login.html" class="nav-signin active" id="navSignInLink">Sign in</a><button type="button" class="nav-signout" id="navSignOutLink" hidden>Sign out</button></div> <button id="themeToggle" type="button">Light mode</button> <button id="navToggle" class="nav-toggle" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="mobileMenu"><span></span><span></span><span></span></button></nav>
+<div class="mobile-menu" id="mobileMenu"><a href="index.html">Home</a><a href="groups.html">Groups</a><a href="history.html">History</a><a href="summary.html">This Month</a><a href="account.html">My Account</a><a href="login.html" class="mobile-signin active" id="mobileSignInLink">Sign in</a><button type="button" class="mobile-signout" id="navSignOut" hidden>Sign out</button></div>
+<script src="nav.js"></script>
+<script src="scroll-reveal.js" defer></script>
+<script type="module" src="nav-auth.js"></script>
+
+  <main class="relative z-10 flex items-start justify-center p-4 pt-2">
+    <!-- Flip card: front = sign in, back = create account. The card itself
+         keeps the entrance (.rise) animation; the flip is on .flip-inner. -->
+    <div class="flip-scene rise" id="flipScene">
+      <div class="flip-inner" id="flipInner">
+      <section class="flip-face flip-front" aria-label="Sign in">
+      <div class="text-center mb-2 rise rise-1">
+        <div class="coin-stage coin-glow"><canvas id="coinCanvas"></canvas></div>
+        <h1 class="text-3xl font-extrabold" style="margin:0">Bill<span class="gold-text">Baato</span></h1>
+        <p class="text-sm" style="color:var(--muted); margin:6px 0 0">Sign in to make and share bills.</p>
+      </div>
+
+      <div id="loginMsg" class="msg msg-error hidden" role="alert"></div>
+
+      <!-- Google -->
+      <button id="googleBtn" class="w-full flex items-center justify-center gap-3 rise rise-2" style="background:#fff; color:#1f2937; border:1px solid #e5e7eb; padding:13px; border-radius:14px; font-weight:700; cursor:pointer; margin-top:18px">
+        <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/><path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/><path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z"/><path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"/></svg>
+        Continue with Google
+      </button>
+
+      <div class="flex items-center gap-3 my-5 rise rise-2" style="color:var(--muted); font-size:12px">
+        <span style="flex:1; height:1px; background:rgba(255,255,255,.12)"></span> OR <span style="flex:1; height:1px; background:rgba(255,255,255,.12)"></span>
+      </div>
+
+      <!-- Email + password sign-in -->
+      <div class="rise rise-3" style="display:grid; gap:10px">
+        <input id="emailInput" type="email" inputmode="email" autocomplete="email" placeholder="Email address" class="field">
+        <div class="pw-wrap">
+          <input id="passwordInput" type="password" autocomplete="current-password" placeholder="Password" class="field">
+          <button id="pwToggle" type="button" class="pw-toggle" aria-label="Show password">Show</button>
+        </div>
+        <label style="display:flex; align-items:center; gap:10px; min-height:44px; cursor:pointer; font-size:14px; font-weight:600">
+          <input id="rememberMe" type="checkbox" checked style="width:20px; height:20px; accent-color:#22c55e; cursor:pointer"> Keep me signed in on this phone
+        </label>
+        <button id="emailSignInBtn" class="btn-primary w-full" style="padding:13px; border-radius:14px">Sign in</button>
+        <p class="text-xs text-center" style="color:var(--muted); margin:2px 0 0">
+          <button id="forgotPwLink" type="button" class="link-btn">Forgot password?</button>
+          <span aria-hidden="true"> · </span>
+          <button id="flipToSignup" type="button" class="link-btn">Make a new account</button>
+        </p>
+      </div>
+
+      <button id="guestBtn" class="w-full btn-secondary rise rise-4" style="padding:12px; border-radius:14px; margin-top:16px; font-weight:700">
+        Continue as a guest
+      </button>
+      <p class="text-xs text-center rise rise-4" style="color:var(--muted); margin:14px 0 0">
+        As a guest, your bills stay only on this phone. Sign in to save them online.
+      </p>
+      <p class="text-xs text-center rise rise-4" style="margin:10px 0 0"><a href="index.html" style="color:var(--green); font-weight:700">← Go home</a></p>
+      </section>
+
+      <!-- Back of the card: create account -->
+      <section class="flip-face flip-back" aria-label="Make an account">
+        <div class="text-center mb-2">
+          <div class="coin-stage coin-glow" style="width:112px; height:112px"><canvas id="coinCanvasBack"></canvas></div>
+          <h1 class="text-3xl font-extrabold" style="margin:0">Make an account</h1>
+          <p class="text-sm" style="color:var(--muted); margin:6px 0 0">Join BillBaato and save your bills online.</p>
+        </div>
+
+        <div id="signupMsg" class="msg msg-error hidden" role="alert"></div>
+
+        <div style="display:grid; gap:10px; margin-top:18px">
+          <input id="suName" type="text" autocomplete="name" placeholder="Your name" maxlength="40" class="field">
+          <input id="suEmail" type="email" inputmode="email" autocomplete="email" placeholder="Email address" class="field">
+          <div class="pw-wrap">
+            <input id="suPassword" type="password" autocomplete="new-password" placeholder="Password (6 letters or more)" class="field">
+            <button id="suPwToggle" type="button" class="pw-toggle" aria-label="Show password">Show</button>
+          </div>
+          <div class="pw-wrap">
+            <input id="suConfirm" type="password" autocomplete="new-password" placeholder="Confirm password" class="field">
+            <button id="suConfirmToggle" type="button" class="pw-toggle" aria-label="Show password">Show</button>
+          </div>
+          <button id="signupBtn" class="btn-primary w-full" style="padding:13px; border-radius:14px">Make my account</button>
+          <label style="display:flex; align-items:center; gap:10px; min-height:44px; cursor:pointer; font-size:14px; font-weight:600">
+            <input id="rememberMeSignup" type="checkbox" checked style="width:20px; height:20px; accent-color:#22c55e; cursor:pointer"> Keep me signed in on this phone
+          </label>
+          <p class="text-xs text-center" style="color:var(--muted); margin:2px 0 0">
+            <button id="flipToSignin" type="button" class="link-btn">Already have an account? Sign in</button>
+          </p>
+          <p class="text-xs text-center" style="color:var(--muted); margin:2px 0 0">
+            <a href="signup.html" style="color:var(--green); font-weight:700">Want a full page? Open sign-up →</a>
+          </p>
+        </div>
+      </section>
+      </div>
+    </div>
+  </main>
+
+  <script type="module">
+    // Mark Firebase as loaded — the plain-script watchdog below checks this.
+    window.__bb_auth_ready = true;
+    import { auth, googleProvider, signInWithRedirect, getRedirectResult, signInWithCredential, GoogleAuthProvider, FIREBASE_GOOGLE_CLIENT_ID, signInWithEmailAndPassword, createUserWithEmailAndPassword, sendPasswordResetEmail, updateProfile, onAuthStateChanged, setPersistence, browserLocalPersistence, browserSessionPersistence } from './firebase-config.js';
+    import { showMsg, hideMsg, validName, validEmail, validPassword, authErrorMessage, saveProfileName, saveSignedInProfile } from './app-core.js';
+    import { initCoin } from './coin.js';
+
+    // The coin is decoration only — if 3D fails, login must still work.
+    try { initCoin('coinCanvas'); } catch (e) { /* coin failed, page still works */ }
+    try { initCoin('coinCanvasBack'); } catch (e) { /* coin failed, page still works */ }
+
+    // Green floating particles (no emoji, no images).
+    const pWrap = document.getElementById('particles');
+    for (let i = 0; i < 18; i++) {
+      const s = document.createElement('span');
+      s.className = 'particle';
+      const size = 6 + Math.random() * 14;
+      s.style.cssText = `left:${Math.random() * 96}%; width:${size}px; height:${size}px; animation-duration:${14 + Math.random() * 10}s; animation-delay:${Math.random() * 8}s;`;
+      pWrap.appendChild(s);
+    }
+
+    const msgBox = document.getElementById('loginMsg');
+    const urlParams = new URLSearchParams(window.location.search);
+    const redirectBillId = urlParams.get('billId');
+    if (redirectBillId) sessionStorage.setItem('billbaato_redirect', `bill.html?billId=${encodeURIComponent(redirectBillId)}`);
+
+    function redirectUser() {
+      const target = sessionStorage.getItem('billbaato_redirect') || 'host.html';
+      sessionStorage.removeItem('billbaato_redirect');
+      window.location.href = target;
+    }
+
+    // ---- Remember me (20 Nov 2026) ----
+    // Checked = stay signed in on this device (Firebase local persistence).
+    // Unchecked = sign out when the browser closes (session persistence).
+    // The choice is applied with setPersistence BEFORE every sign-in
+    // (Google GIS, Google redirect fallback, email, and create account)
+    // and remembered on this device so the box shows the same next time.
+    const REMEMBER_KEY = 'billbaato_remember';
+    function rememberMeChecked() {
+      const flipped = document.getElementById('flipScene').classList.contains('flipped');
+      const box = document.getElementById(flipped ? 'rememberMeSignup' : 'rememberMe');
+      return box ? box.checked : true;
+    }
+    function restoreRememberMe() {
+      try {
+        const saved = localStorage.getItem(REMEMBER_KEY);
+        const checked = saved === null ? true : saved === '1';
+        const front = document.getElementById('rememberMe');
+        const back = document.getElementById('rememberMeSignup');
+        if (front) front.checked = checked;
+        if (back) back.checked = checked;
+      } catch { /* storage blocked — default stays checked */ }
+    }
+    function syncRememberBoxes() {
+      // Keep the two boxes (sign-in face + create-account face) in step.
+      const checked = rememberMeChecked();
+      const front = document.getElementById('rememberMe');
+      const back = document.getElementById('rememberMeSignup');
+      if (front) front.checked = checked;
+      if (back) back.checked = checked;
+    }
+    async function applyPersistence() {
+      const checked = rememberMeChecked();
+      try { localStorage.setItem(REMEMBER_KEY, checked ? '1' : '0'); } catch { /* ignore */ }
+      syncRememberBoxes();
+      try {
+        await setPersistence(auth, checked ? browserLocalPersistence : browserSessionPersistence);
+      } catch (e) {
+        console.warn('[BillBaato persistence]', e);
+        // If setting it fails, Firebase keeps its default — sign-in still goes ahead.
+      }
+    }
+    restoreRememberMe();
+    document.getElementById('rememberMe').addEventListener('change', syncRememberBoxes);
+    document.getElementById('rememberMeSignup').addEventListener('change', syncRememberBoxes);
+
+    // Already signed in? Go straight to the app — unless the user just
+    // signed out (the account page sets this flag when its sign-out button
+    // is used, so a stale session never bounces them back in).
+    onAuthStateChanged(auth, (user) => {
+      if (sessionStorage.getItem('billbaato_signed_out') === '1') {
+        sessionStorage.removeItem('billbaato_signed_out');
+        return;
+      }
+      // Save the signed-in profile (Google name/email/photo) so the
+      // Account page can show it at once, even on a slow connection.
+      if (user) saveSignedInProfile(user);
+      if (user) redirectUser();
+    });
+
+    // Google sign-in returns via redirect (the primary method) — handle it.
+    getRedirectResult(auth).then((res) => {
+      if (res && res.user) {
+        saveSignedInProfile(res.user);
+        redirectUser();
+      }
+    }).catch((err) => {
+      console.error('[BillBaato Google redirect]', err && err.code, err && err.message);
+      showMsg(msgBox, authErrorMessage(err));
+    });
+
+    // ---- Google sign-in: Google Identity Services (GIS) FIRST (20 Nov 2026) ----
+    // Why: Firebase's signInWithRedirect / signInWithPopup both fail on this
+    // site with auth/internal-error — Firebase's server-side token exchange
+    // with Google keeps failing, even after the Google provider was toggled
+    // off/on and the OAuth client secret was rotated and re-saved in Firebase
+    // (20 Nov 2026). GIS talks to Google DIRECTLY from this page: it hands
+    // us a Google ID token (a signed JWT), and we sign in to Firebase with
+    // signInWithCredential() using that token. That path never goes through
+    // Firebase's broken redirect/popup token exchange at all.
+    // GIS uses the Firebase-managed Web client ID (524728962411-...) — never
+    // the separate Cloud Console client (1021315213258-...), which belongs to
+    // a different GCP project and Firebase cannot verify its tokens.
+    // Fallback: if the GIS script fails to load, or Google cannot show the
+    // sign-in prompt on this browser, we fall back to the old redirect flow
+    // (signInWithRedirect + getRedirectResult above). Email sign-in below is
+    // untouched and always works as the other way in.
+    let gisReady = false;
+    let gisInitTried = false;
+    let gisSignInDone = false;
+
+    function initGIS() {
+      if (gisReady || gisInitTried) return gisReady;
+      try {
+        if (window.google && window.google.accounts && window.google.accounts.id) {
+          gisInitTried = true; // initialize() must run only once
+          window.google.accounts.id.initialize({
+            client_id: FIREBASE_GOOGLE_CLIENT_ID,
+            callback: handleGISCredential,
+            auto_select: false,
+            cancel_on_tap_outside: true,
+            itp_support: true
+          });
+          gisReady = true;
+        }
+        // If window.google is not here yet, leave gisInitTried false so the
+        // retry timer / button tap can try again once the script arrives.
+      } catch (e) {
+        gisInitTried = true;
+        console.error('[BillBaato GIS init]', e);
+        gisReady = false;
+      }
+      return gisReady;
+    }
+    // The GIS script loads async, so initialise as soon as it arrives.
+    if (document.readyState === 'complete') initGIS();
+    else window.addEventListener('load', initGIS);
+    // And keep retrying briefly in case the script is still on its way.
+    let gisRetryCount = 0;
+    const gisRetryTimer = setInterval(() => {
+      if (initGIS() || ++gisRetryCount >= 20) clearInterval(gisRetryTimer);
+    }, 500);
+
+    // GIS gave us a Google ID token — sign in to Firebase with it.
+    async function handleGISCredential(response) {
+      if (gisSignInDone) return;
+      const idToken = response && response.credential;
+      if (!idToken) {
+        showMsg(msgBox, 'Google did not send a sign-in token. Tap “Continue with Google” again, or sign in with email.');
+        return;
+      }
+      gisSignInDone = true;
+      hideMsg(msgBox);
+      showMsg(msgBox, 'Signing you in with Google…', 'info');
+      try {
+        await applyPersistence();
+        const res = await signInWithCredential(auth, GoogleAuthProvider.credential(idToken));
+        if (res && res.user) {
+          await saveSignedInProfile(res.user);
+          redirectUser();
+        }
+      } catch (err) {
+        gisSignInDone = false;
+        console.error('[BillBaato Google GIS]', err && err.code, err && err.message);
+        showMsg(msgBox, authErrorMessage(err));
+      }
+    }
+
+    // Old redirect flow, kept ONLY as the GIS fallback.
+    async function doRedirectGoogle() {
+      showMsg(msgBox, 'Opening Google sign-in…', 'info');
+      try {
+        await applyPersistence();
+        await signInWithRedirect(auth, googleProvider);
+        // Page is navigating to Google — nothing more to do here.
+      } catch (err) {
+        console.error('[BillBaato Google redirect]', err && err.code, err && err.message);
+        showMsg(msgBox, authErrorMessage(err));
+      }
+    }
+
+    document.getElementById('googleBtn').addEventListener('click', async () => {
+      hideMsg(msgBox);
+      gisSignInDone = false;
+      // Give the async GIS script a moment if it has not arrived yet.
+      if (!initGIS()) {
+        for (let i = 0; i < 20 && !initGIS(); i++) {
+          await new Promise((r) => setTimeout(r, 100));
+        }
+      }
+      if (!gisReady) {
+        // GIS failed to load — fall back to the redirect flow.
+        console.warn('[BillBaato Google] GIS not loaded, using redirect fallback');
+        doRedirectGoogle();
+        return;
+      }
+      showMsg(msgBox, 'Opening Google sign-in…', 'info');
+      try {
+        window.google.accounts.id.prompt((notification) => {
+          // Google could not show the sign-in prompt on this browser
+          // (blocked, dismissed before, no session) — fall back to redirect.
+          if (notification.isNotDisplayed() || notification.isSkippedMoment()) {
+            console.warn('[BillBaato Google] One Tap not displayed:',
+              notification.getNotDisplayedReason ? notification.getNotDisplayedReason() : '',
+              notification.getSkippedReason ? notification.getSkippedReason() : '');
+            doRedirectGoogle();
+          } else if (notification.isDismissedMoment()) {
+            // The user closed the Google prompt themselves — do NOT force
+            // them into the redirect; let them tap again or use email.
+            hideMsg(msgBox);
+            showMsg(msgBox, 'Google sign-in was closed. Tap “Continue with Google” again, or sign in with email.');
+          }
+          // Otherwise the prompt is showing — the callback above
+          // (handleGISCredential) fires when the user picks an account.
+        });
+      } catch (err) {
+        console.error('[BillBaato Google GIS prompt]', err);
+        doRedirectGoogle();
+      }
+    });
+
+    // ---- Card flip: sign-in front / create-account back ----
+    const flipScene = document.getElementById('flipScene');
+    function flipToSignup() { flipScene.classList.add('flipped'); hideMsg(msgBox); }
+    function flipToSignin() { flipScene.classList.remove('flipped'); hideMsg(document.getElementById('signupMsg')); }
+    document.getElementById('flipToSignup').addEventListener('click', flipToSignup);
+    document.getElementById('flipToSignin').addEventListener('click', flipToSignin);
+
+    // Show/hide password toggles (front sign-in + back sign-up fields).
+    function wirePwToggle(btnId, inputId) {
+      const btn = document.getElementById(btnId);
+      const input = document.getElementById(inputId);
+      btn.addEventListener('click', () => {
+        const show = input.type === 'password';
+        input.type = show ? 'text' : 'password';
+        btn.textContent = show ? 'Hide' : 'Show';
+        btn.setAttribute('aria-label', show ? 'Hide password' : 'Show password');
+      });
+    }
+    wirePwToggle('pwToggle', 'passwordInput');
+    wirePwToggle('suPwToggle', 'suPassword');
+    wirePwToggle('suConfirmToggle', 'suConfirm');
+
+    // ---- Email + password sign-in (front of the card) ----
+    document.getElementById('emailSignInBtn').addEventListener('click', async () => {
+      hideMsg(msgBox);
+      const email = document.getElementById('emailInput').value.trim();
+      const password = document.getElementById('passwordInput').value;
+      if (!validEmail(email)) { showMsg(msgBox, 'Enter a valid email address, e.g. you@example.com.'); return; }
+      if (!validPassword(password)) { showMsg(msgBox, 'Enter your password (at least 6 characters).'); return; }
+      try {
+        await applyPersistence();
+        const res = await signInWithEmailAndPassword(auth, email, password);
+        await saveSignedInProfile(res.user);
+        redirectUser();
+      } catch (err) {
+        console.error('[BillBaato email sign-in]', err && err.code, err && err.message);
+        showMsg(msgBox, authErrorMessage(err));
+      }
+    });
+
+    // ---- Forgot password (front of the card) ----
+    // Uses the email field above when it is filled; if it is empty, asks
+    // the user to type their email there first — no pop-up prompt.
+    document.getElementById('forgotPwLink').addEventListener('click', async () => {
+      hideMsg(msgBox);
+      const email = document.getElementById('emailInput').value.trim();
+      if (!validEmail(email)) {
+        showMsg(msgBox, 'Type your email address in the email field above first, then tap "Forgot password?" again.');
+        document.getElementById('emailInput').focus();
+        return;
+      }
+      try {
+        await sendPasswordResetEmail(auth, email);
+        showMsg(msgBox, 'Reset link sent — check your email (including spam) for the password-reset link.', 'ok');
+      } catch (err) {
+        console.error('[BillBaato forgot password]', err && err.code, err && err.message);
+        showMsg(msgBox, authErrorMessage(err));
+      }
+    });
+
+    // ---- Make an account (back of the card) ----
+    const signupMsg = document.getElementById('signupMsg');
+    document.getElementById('signupBtn').addEventListener('click', async () => {
+      hideMsg(signupMsg);
+      const name = document.getElementById('suName').value.trim();
+      const email = document.getElementById('suEmail').value.trim();
+      const password = document.getElementById('suPassword').value;
+      const confirm = document.getElementById('suConfirm').value;
+      if (!validName(name)) { showMsg(signupMsg, 'Enter your name (2–40 characters).'); return; }
+      if (!validEmail(email)) { showMsg(signupMsg, 'Enter a valid email address, e.g. you@example.com.'); return; }
+      if (!validPassword(password)) { showMsg(signupMsg, 'Choose a password with at least 6 characters.'); return; }
+      if (password !== confirm) { showMsg(signupMsg, 'The two passwords do not match. Type them again.'); return; }
+      try {
+        await applyPersistence();
+        const res = await createUserWithEmailAndPassword(auth, email, password);
+        await updateProfile(res.user, { displayName: name });
+        // Save the name on this device too — the Account page uses it if
+        // the Firebase profile has no displayName yet.
+        saveProfileName(name);
+        await saveSignedInProfile(res.user);
+        redirectUser();
+      } catch (err) {
+        console.error('[BillBaato sign-up]', err && err.code, err && err.message);
+        showMsg(signupMsg, authErrorMessage(err));
+      }
+    });
+
+    // Guest mode is wired by the plain script at the bottom of this page
+    // (it must work even if Firebase fails to load, so it cannot live here).
+
+  </script>
+
+  <!-- Guest sign-in + Firebase watchdog. This is a plain (non-module)
+       script on purpose: the login buttons above live in a module that
+       imports Firebase from the network. If that import fails (bad
+       connection, CDN blocked), the module never runs and every button
+       would be dead — including guest mode. This script has no Firebase
+       dependency, so "Continue as a guest" always works. -->
+  <script>
+    (function () {
+      var guestBtn = document.getElementById('guestBtn');
+      function goGuest() {
+        try { sessionStorage.setItem('billbaato_guest', '1'); } catch (e) { /* storage blocked */ }
+        var target = null;
+        try { target = sessionStorage.getItem('billbaato_redirect'); sessionStorage.removeItem('billbaato_redirect'); } catch (e) { /* ignore */ }
+        window.location.href = target || 'host.html';
+      }
+      if (guestBtn) guestBtn.addEventListener('click', goGuest);
+      // If Firebase never loads, say so plainly instead of leaving dead buttons.
+      setTimeout(function () {
+        if (!window.__bb_auth_ready) {
+          var box = document.getElementById('loginMsg');
+          if (box && box.classList.contains('hidden')) {
+            box.classList.remove('hidden', 'msg-error', 'msg-ok');
+            box.classList.add('msg', 'msg-info');
+            box.textContent = 'Sign-in did not load. Check your internet. You can still carry on as a guest below.';
+          }
+        }
+      }, 5000);
+      // Light/dark toggle.
+      var btn = document.getElementById('themeToggle');
+      function label() { btn.textContent = document.body.classList.contains('light') ? 'Dark mode' : 'Light mode'; }
+      if (btn) {
+        label();
+        btn.addEventListener('click', function () {
+          document.body.classList.toggle('light');
+          try { localStorage.setItem('billbaato_theme', document.body.classList.contains('light') ? 'light' : 'dark'); } catch (e) { /* ignore */ }
+          label();
+        });
+      }
+    })();
+  </script>
+</body>
+</html>

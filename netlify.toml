@@ -1,0 +1,33 @@
+# BillBaato — security headers for Netlify (applies when served by Netlify).
+#
+# 404 handling: Netlify automatically serves the 404.html file at the site
+# root for any missing page — no redirect rule is needed or added here.
+# Do not add a catch-all [[redirects]] rule; it would break real pages.
+#
+# CSP: Tailwind is GONE from the rebuild (plain style.css now). Scripts come
+# from 'self', gstatic (Firebase), jsDelivr (Three.js, Tesseract), the
+# Google reCAPTCHA frames, and accounts.google.com (Google Identity Services
+# for Google sign-in, 20 Nov 2026 — GIS loads from accounts.google.com and
+# accounts.googleapis.com and shows its prompt in an accounts.google.com
+# frame). Inline <script type="module"> blocks remain, so 'unsafe-inline'
+# is still present for scripts — the real XSS defence is textContent /
+# escapeHtml in app-core.js (no innerHTML with user data anywhere).
+[[headers]]
+  for = "/*"
+  [headers.values]
+    Strict-Transport-Security = "max-age=31536000; includeSubDomains"
+    X-Content-Type-Options = "nosniff"
+    X-Frame-Options = "DENY"
+    Referrer-Policy = "strict-origin-when-cross-origin"
+    Permissions-Policy = "camera=(self), microphone=(), geolocation=(), payment=()"
+    Content-Security-Policy = "default-src 'self'; script-src 'self' 'unsafe-inline' https://www.gstatic.com https://cdn.jsdelivr.net https://www.google.com https://www.recaptcha.net https://accounts.google.com https://accounts.googleapis.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; connect-src 'self' https://*.googleapis.com https://accounts.google.com https://accounts.googleapis.com https://securetoken.googleapis.com https://identitytoolkit.googleapis.com https://*.firebaseio.com https://*.firebaseapp.com https://www.googleapis.com https://firestore.googleapis.com https://cdn.jsdelivr.net wss://*.firebaseio.com; img-src 'self' data: blob: https://lh3.googleusercontent.com; frame-src https://*.firebaseapp.com https://www.google.com https://www.recaptcha.net https://accounts.google.com; worker-src 'self' blob: https://cdn.jsdelivr.net; object-src 'none'; base-uri 'self'; form-action 'self'"
+
+# Receipt-reader files (20 Nov 2026): the self-hosted Tesseract engine,
+# worker and English data are version-pinned (tesseract.js 5.1.1), so
+# they can be cached for a year. Without this Netlify serves them with
+# max-age=0, must-revalidate — the reader then re-downloads ~10 MB on
+# every visit instead of once. This makes repeat scans instant.
+[[headers]]
+  for = "/vendor/*"
+  [headers.values]
+    Cache-Control = "public, max-age=31536000, immutable"

@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://www.gstatic.com https://cdn.jsdelivr.net https://www.google.com https://www.recaptcha.net 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; connect-src 'self' https://*.googleapis.com https://*.firebaseio.com https://*.firebaseapp.com https://cdn.jsdelivr.net wss://*.firebaseio.com; img-src 'self' data: https://lh3.googleusercontent.com; frame-src 'self' https://*.firebaseapp.com https://www.google.com https://www.recaptcha.net; worker-src 'self' blob: https://cdn.jsdelivr.net;">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://www.gstatic.com https://cdn.jsdelivr.net https://www.google.com https://www.recaptcha.net 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; connect-src 'self' https://*.googleapis.com https://*.firebaseio.com https://*.firebaseapp.com https://cdn.jsdelivr.net wss://*.firebaseio.com; img-src 'self' data: blob: https://lh3.googleusercontent.com; frame-src 'self' https://*.firebaseapp.com https://www.google.com https://www.recaptcha.net; worker-src 'self' blob: https://cdn.jsdelivr.net;">
   <title>BillBaato — Make a Bill</title>
   <link rel="stylesheet" href="style.css">
   <!-- Tesseract.js is SELF-HOSTED (20 Nov 2026): the library, worker,
@@ -12,26 +12,12 @@
        CDN worker never even started on Krishna's phone — no logger event,
        stuck at 0% — so nothing is fetched cross-origin any more. -->
   <script src="./vendor/tesseract/tesseract.min.js"></script>
-  <script>
-    // Start downloading the receipt-reader files the moment this page
-    // starts loading — NOT after Firebase has loaded. The module below
-    // waits for the Firebase SDK from Google first, which is slow on a
-    // weak connection, so the reader used to start minutes late (or look
-    // dead). Same files the module's warmOcrCache fetches; the browser
-    // cache holds them, so the module's warm-up then finishes instantly.
-    // Best-effort: if this fails, the module retries on its own.
-    (function () {
-      try {
-        var simd = false;
-        try { simd = typeof WebAssembly === 'object' && WebAssembly.validate(new Uint8Array([0, 97, 115, 109, 1, 0, 0, 0, 1, 5, 1, 96, 0, 1, 123, 3, 2, 1, 0, 10, 10, 1, 8, 0, 65, 0, 253, 15, 253, 98, 11])); } catch (e) { simd = false; }
-        var coreJs = simd ? 'tesseract-core-simd-lstm.wasm.js' : 'tesseract-core-lstm.wasm.js';
-        var coreWasm = simd ? 'tesseract-core-simd-lstm.wasm' : 'tesseract-core-lstm.wasm';
-        ['/vendor/tesseract/worker.min.js', '/vendor/tesseract/' + coreJs, '/vendor/tesseract/' + coreWasm, '/vendor/tesseract/lang/eng.traineddata.gz'].forEach(function (u) {
-          fetch(u).then(function (r) { return r.arrayBuffer(); }).catch(function () { /* module retries */ });
-        });
-      } catch (e) { /* warm-up is best-effort */ }
-    })();
-  </script>
+  <!-- 26 Nov 2026 fix: NO download on page open. The old head warm-up
+       fetched the ~10 MB Tesseract files the moment the page loaded, so
+       on a slow connection the status sat at "loading… 0%" for minutes
+       before any photo was picked. The reader now loads ONLY when a
+       photo is picked, and Gemini (live site) is tried first, so most
+       scans never need Tesseract at all. -->
 </head>
 <body>
   <script>
@@ -109,10 +95,10 @@
           <div>
             <label class="block text-sm font-bold">Step 3 — Add the food items</label>
             <p class="text-xs" style="color:var(--muted)">Take a photo of the bill, or pick one from your photos. The items fill in on their own.</p>
-            <!-- Receipt reader status (20 Nov 2026): the reader downloads
-                 once (~8 MB) and shows real progress here from the moment
-                 the page opens, so it is ready before the photo is picked. -->
-            <p id="ocrReaderStatus" class="text-xs" style="color:var(--muted); margin:6px 0 0">Bill reader: getting ready…</p>
+            <!-- Receipt reader status (26 Nov 2026 fix): nothing downloads
+                 until a photo is picked. Gemini reads the bill first on the
+                 live site; the on-device reader is only a fallback. -->
+            <p id="ocrReaderStatus" class="text-xs" style="color:var(--muted); margin:6px 0 0">Tap Take Photo or Choose Photo to scan a receipt.</p>
           </div>
           <div style="display:flex; gap:8px; flex-wrap:wrap">
             <button id="cameraBtn" class="btn-primary text-xs" style="padding:10px 16px; border-radius:12px; cursor:pointer; display:inline-flex; align-items:center; gap:6px">📷 Take Photo</button>
@@ -596,8 +582,8 @@
     let ocrWorkerPromise = null;
     let ocrWorkerReady = false;
     let ocrLastProgressAt = 0;
-    const OCR_LOAD_TIMEOUT_MS = 120000;
-    const OCR_SCAN_TIMEOUT_MS = 120000;
+    const OCR_LOAD_TIMEOUT_MS = 60000;
+    const OCR_SCAN_TIMEOUT_MS = 60000;
     const OCR_NO_PROGRESS_MS = 30000;
 
     // SIMD probe — the exact bytes the Tesseract worker itself uses to
@@ -708,6 +694,14 @@
           // so the reader only ever downloads once.
           cacheMethod: 'write',
           gzip: true,
+          // 26 Nov 2026 fix: load the worker directly from its own file
+          // instead of a blob URL — blob workers failed silently on some
+          // phones and left the status frozen at 0% with no error.
+          workerBlobURL: false,
+          errorHandler: (err) => {
+            console.error('[BillBaato OCR worker]', err);
+            ocrReaderStatus('Bill reader failed to start. Check your internet and try again — or add items by hand.');
+          },
           logger: (m) => {
             ocrLastProgressAt = Date.now();
             if (typeof m.progress === 'number') {
@@ -768,10 +762,10 @@
       return ocrWorkerPromise;
     }
 
-    // Start loading the reader as soon as this page opens, so it is
-    // (usually) ready by the time a photo is picked. A failure here is
-    // not fatal — tapping a photo retries the load.
-    getOcrWorker().catch(() => { /* status line already explains it */ });
+    // 26 Nov 2026 fix: do NOT start the reader when the page opens.
+    // That was the 0% freeze: it downloaded ~10 MB on a slow connection
+    // before any photo was picked. It now starts only inside runOcr(),
+    // after Gemini has been tried first.
 
     // Camera photos are huge; reading a smaller copy is much faster and
     // just as accurate for printed receipts. Falls back to the original.
@@ -816,13 +810,19 @@
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ imageBase64: base64, mimeType: small.type || "image/jpeg" }),
         });
+        // 26 Nov 2026 fix (audit S5): remember WHY Gemini failed, so the
+        // page can say so instead of silently falling back to Tesseract.
+        window.__geminiError = resp.ok ? "" : ("gemini-" + resp.status);
         if (!resp.ok) return null; // 501 = not set up, 429 = free limit hit — fall back
         const data = await resp.json();
         if (!data || !Array.isArray(data.items) || !data.items.length) return null;
+        // Price from Gemini is the LINE TOTAL (unit x qty) — see the prompt
+        // in scan-receipt.js. Do not multiply by qty again.
         return data.items
-          .filter((it) => it && it.name && it.price > 0)
+          .filter((it) => it && it.name && Number(it.price) > 0)
           .map((it) => ({ name: String(it.name).slice(0, 60), price: Number(it.price), category: "food" }));
       } catch {
+        window.__geminiError = "gemini-network";
         return null; // any Gemini problem — fall back to Tesseract
       }
     }
@@ -840,20 +840,29 @@
           scanPreview.src = source;
         }
       } catch { /* preview is decoration — scanning still goes ahead */ }
-      // If the reader is still loading, say so — never show a frozen 0%.
-      ocrSetProgress(0, ocrWorkerReady ? 'Reading your bill… 0%' : 'Loading the bill reader… 0%');
+      // Gemini first — never show a frozen 0% before it has even been tried.
+      ocrReaderStatus('Reading your bill…');
+      ocrSetProgress(10, 'Reading your bill…');
       loader.classList.remove('hidden');
       try {
         // Gemini first — fast and accurate on Indian bills. If it reads
         // items, use them and skip the slow Tesseract download entirely.
-        ocrSetProgress(10, 'Reading your bill…');
         const geminiItems = await scanWithGemini(source);
         if (geminiItems && geminiItems.length) {
           items = geminiItems.slice(0, 100);
           renderItems();
+          ocrReaderStatus('Bill read. Check the items below.');
           showMsg(msgBox, `${geminiItems.length} item(s) read from the receipt. Check them, then create your bill.`, 'ok');
           return;
         }
+        // Gemini did not read it (no key on a preview, or a limit/error).
+        // Only now fall back to the on-device reader — and say so plainly.
+        const gErr = window.__geminiError || "";
+        ocrReaderStatus(gErr === "gemini-501" ? 'Gemini is not set up on this site — trying the on-device reader…'
+          : gErr === "gemini-429" ? 'Gemini free limit hit — trying the on-device reader…'
+          : gErr ? 'Gemini did not read it (' + gErr + ') — trying the on-device reader…'
+          : 'Gemini did not read it — trying the on-device reader…');
+        ocrSetProgress(10, 'Trying the on-device reader…');
         if (typeof Tesseract === 'undefined') {
           showMsg(msgBox, 'The receipt reader did not load. Check your connection, reload the page and try again — or add items by hand.');
           return;
@@ -878,11 +887,20 @@
         const small = await shrinkImageForOcr(source);
         const ret = await withTimeout(worker.recognize(small), OCR_SCAN_TIMEOUT_MS, 'ocr-scan-timeout');
         const detected = [];
+        // 26 Nov 2026 fix (audit S4): never turn tax / subtotal / total
+        // lines into food items, and strip qty/unit numbers from names.
+        // Old code added Sub-Total, CGST, SGST and the grand total as
+        // items, roughly doubling the bill.
         ret.data.text.split('\n').forEach((line) => {
+          if (/sub-?total|cgst|sgst|service charge|discount|grand total|^\s*total\s*:/i.test(line)) return;
+          if (/mode\s*:/i.test(line)) return;
           const match = line.match(/(.+?)\s+(?:₹|Rs\.?|INR)?\s*(\d+(?:\.\d{1,2})?)$/i);
           if (match && match[1].trim().length > 2) {
             const price = parseFloat(match[2]);
-            if (validAmount(price)) detected.push({ name: match[1].trim().replace(/[^\w\s]/gi, '').slice(0, 60), price, category: 'food' });
+            // Name is "Mutton biriyani 400 4" in a 4-column receipt — strip
+            // the trailing unit-price and qty numbers, keep only the name.
+            const name = match[1].trim().replace(/\s+\d+(?:\.\d{1,2})?\s+\d+\s*$/, "").replace(/\s+\d+\s*$/, "").replace(/[^\w\s]/gi, "").trim().slice(0, 60);
+            if (name.length > 2 && validAmount(price)) detected.push({ name, price, category: 'food' });
           }
         });
         if (detected.length) {
@@ -901,7 +919,8 @@
         }
       } finally {
         loader.classList.add('hidden');
-        ocrSetProgress(0);
+        // 26 Nov 2026 fix: do NOT reset the bar to 0% here — that made a
+        // successful scan look like it was stuck at 0% again.
         if (previewUrl) { try { URL.revokeObjectURL(previewUrl); } catch { /* ignore */ } }
       }
     }

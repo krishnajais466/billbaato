@@ -12,6 +12,8 @@ const MAX_BYTES = 4 * 1024 * 1024; // Gemini image input, keep receipts small
 const PROMPT = [
   "Read this Indian restaurant / cafe receipt photo and return ONLY structured JSON.",
   "Extract every food/drink line item with its name, quantity (default 1) and price in rupees.",
+  "IMPORTANT: price is the LINE TOTAL for that item (unit price x qty), not the unit price.",
+  "Example: Mutton biriyani, qty 4, unit 400 — price must be 1600, not 400.",
   "Also extract: merchant name, bill date if printed, subtotal, CGST, SGST, service charge,",
   "discount, and grand total — use 0 when a field is not printed, never guess a number.",
   "Do not include tax or service charge as line items. Do not add items that are not on the receipt.",
@@ -30,7 +32,9 @@ function parseGeminiText(text) {
   const parsed = JSON.parse(clean);
   const items = Array.isArray(parsed.items) ? parsed.items : [];
   const num = (v) => {
-    const n = Number(v);
+    // Strip currency symbols / commas, e.g. "₹400" or "Rs. 1,600" -> 1600.
+    const cleaned = String(v == null ? "" : v).replace(/[₹\s,]/g, "").replace(/^rs\.?/i, "");
+    const n = Number(cleaned);
     return Number.isFinite(n) && n >= 0 ? Math.round(n * 100) / 100 : 0;
   };
   return {
@@ -73,17 +77,22 @@ exports.handler = async (event) => {
   // Rough base64 size check (4 base64 chars ~= 3 bytes).
   if (imageBase64.length * 0.75 > MAX_BYTES) return json(413, { error: "image-too-large" });
 
-  const url = `https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent?key=${encodeURIComponent(apiKey)}`;
+  // 26 Nov 2026 fix (audit S1): Gemini expects camelCase inlineData /
+  // mimeType. The old snake_case inline_data / mime_type was dropped by
+  // Google, so Gemini got a text-only prompt with NO photo and returned
+  // no items — that was the real reason scanning never worked.
+  const url = `https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent`;
   let resp;
   try {
     resp = await fetch(url, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
+      signal: AbortSignal.timeout(8000),
       body: JSON.stringify({
         contents: [{
           parts: [
             { text: PROMPT },
-            { inline_data: { mime_type: mimeType, data: imageBase64 } },
+            { inlineData: { mimeType, data: imageBase64 } },
           ],
         }],
         generationConfig: { responseMimeType: "application/json", temperature: 0 },
@@ -94,7 +103,9 @@ exports.handler = async (event) => {
   }
   if (!resp.ok) {
     // 429 = free-tier daily limit hit, 400 = bad image/model, 403 = bad/restricted key.
-    return json(resp.status === 429 ? 429 : 502, { error: "gemini-error", status: resp.status });
+    let detail = "";
+    try { detail = String((await resp.json()).error?.message || "").slice(0, 200); } catch { /* ignore */ }
+    return json(resp.status === 429 ? 429 : 502, { error: "gemini-error", status: resp.status, detail });
   }
   let data;
   try {

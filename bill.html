@@ -58,7 +58,7 @@
     <div id="guestStepPay" class="dark-card rise rise-1 hidden" style="padding:24px; display:grid; gap:14px">
       <h2 class="text-xl font-extrabold" style="margin:0">Your share</h2>
       <div style="text-align:center; padding:16px; border-radius:16px; background:rgba(34,197,94,.08); border:1px solid rgba(34,197,94,.3)">
-        <p class="text-xs font-bold" style="color:#86efac; margin:0">You owe</p>
+        <p class="text-xs font-bold" style="color:var(--sage-dark); margin:0">You owe</p>
         <p id="guestOwedAmount" class="money text-4xl font-extrabold" style="margin:6px 0 0">₹0.00</p>
         <p id="guestOwedLine" class="text-sm" style="color:var(--muted); margin:6px 0 0"></p>
       </div>
@@ -72,7 +72,15 @@
         <button id="guestIPaidBtn" type="button" class="btn-secondary" style="flex:1; padding:13px; border-radius:14px; font-weight:700">I paid</button>
         <button id="guestMarkPaidBtn" type="button" class="btn-primary" style="flex:1; padding:13px; border-radius:14px">Mark as paid</button>
       </div>
-      <p id="guestPaidNote" class="text-sm hidden" style="margin:0; font-weight:700; color:#86efac"></p>
+      <p id="guestPaidNote" class="text-sm hidden" style="margin:0; font-weight:700; color:var(--sage-dark)"></p>
+      <div id="guestPayFallback" class="hidden" style="padding:14px; border-radius:14px; background:rgba(245,165,36,.08); border:1px solid rgba(245,165,36,.35); display:grid; gap:10px">
+        <p class="text-sm" style="margin:0; font-weight:700">Payment did not open. Download the QR code and pay from your UPI app instead.</p>
+        <a id="guestFallbackDl" class="btn-primary big-action" style="text-decoration:none; text-align:center" download="billbaato-qr.png">Download QR code</a>
+      </div>
+    </div>
+    <div id="voiceNoteCard" class="dark-card rise rise-1 hidden" style="padding:24px; display:grid; gap:12px">
+      <h2 class="text-base font-extrabold" style="margin:0">Voice note from the host</h2>
+      <audio id="voiceNotePlayer" controls style="width:100%"></audio>
     </div>
     <div id="claimsCard" class="dark-card rise rise-2 hidden" style="padding:24px; display:grid; gap:12px">
       <h2 class="text-base font-extrabold" style="margin:0">People who said they paid</h2>
@@ -132,7 +140,7 @@
 
       <div class="text-center" style="display:grid; gap:12px">
         <div style="padding:24px; border-radius:18px; background:linear-gradient(135deg, rgba(34,197,94,.18), rgba(0,0,0,.35)); border:1px solid rgba(34,197,94,.35)">
-          <p class="text-xs font-bold" style="color:#86efac; margin:0">Total Bill</p>
+          <p class="text-xs font-bold" style="color:var(--sage-dark); margin:0">Total Bill</p>
           <h2 class="money text-4xl font-extrabold" style="margin:8px 0 0" id="billTotal">₹0.00</h2>
           <p class="text-sm" style="color:var(--muted); margin:8px 0 0" id="shareLine">-</p>
         </div>
@@ -146,7 +154,7 @@
         <div id="claimItemsList" style="display:grid; gap:8px"></div>
         <div style="display:flex; justify-content:space-between; align-items:center; padding-top:14px; border-top:1px solid rgba(255,255,255,.08)">
           <span class="font-bold text-sm">Your share:</span>
-          <span class="money font-extrabold text-2xl" style="color:#86efac" id="itemizedTotal">₹0.00</span>
+          <span class="money font-extrabold text-2xl" style="color:var(--sage-dark)" id="itemizedTotal">₹0.00</span>
         </div>
         <p class="text-xs" style="color:var(--muted); margin:0">Your ticks are only on your phone. The host sets the final split on the “Pay for what you had” page.</p>
       </div>
@@ -179,7 +187,7 @@
 
   <script type="module">
     import { auth, db, onAuthStateChanged, doc, getDoc, updateDoc } from './firebase-config.js';
-    import { el, showMsg, hideMsg, formatINR, demoBill, computeSettlement, transferText, transferKey, categoryTotals, categoryLabel, isSettled, getLocalBill, guestLoad, upsertBill, validName, validPhone, normalisePhone, upiPayLink, validUpiId, qrCodeImageUrl, payLinkWithAmount, decodeQrText, extractPaymentLink, markSettled } from './app-core.js';
+    import { el, showMsg, hideMsg, formatINR, demoBill, computeSettlement, transferText, transferKey, categoryTotals, categoryLabel, isSettled, getLocalBill, guestLoad, upsertBill, validName, validPhone, normalisePhone, upiPayLink, validUpiId, qrCodeImageUrl, payLinkWithAmount, decodeQrText, extractPaymentLink, markSettled, loadSiteSettings } from './app-core.js';
     import { initCoin } from './coin.js';
 
     try { initCoin('coinCanvas'); } catch (e) { /* coin failed, page still works */ }
@@ -318,7 +326,7 @@
         mid.style.cssText = 'text-align:right';
         if (owedInfo.owed > 0) {
           const owes = el('div', `Owes ${formatINR(owedInfo.owed)}`);
-          owes.style.cssText = 'font-weight:800; font-size:14px; color:#86efac';
+          owes.style.cssText = 'font-weight:800; font-size:14px; color:var(--sage-dark)';
           mid.appendChild(owes);
           if (owedInfo.toNames.length) {
             const to = el('div', `to ${owedInfo.toNames.join(', ')}`);
@@ -327,7 +335,7 @@
           }
         } else {
           const done = el('div', 'All paid ✓');
-          done.style.cssText = 'font-weight:800; font-size:13px; color:#86efac';
+          done.style.cssText = 'font-weight:800; font-size:13px; color:var(--sage-dark)';
           mid.appendChild(done);
         }
         const right = document.createElement('div');
@@ -406,6 +414,18 @@
     // one tap opens the friend's own payment app with the amount
     // ready. No money moves inside BillBaato.
     function renderPay() {
+      // Voice note: the host records it while making the bill. Friends
+      // can play it here - before this fix it was recorded but never
+      // shown anywhere, so nobody could hear it.
+      const voiceCard = document.getElementById('voiceNoteCard');
+      const voicePlayer = document.getElementById('voiceNotePlayer');
+      if (billData.voiceNote) {
+        voicePlayer.src = billData.voiceNote;
+        voiceCard.classList.remove('hidden');
+      } else {
+        voicePlayer.removeAttribute('src');
+        voiceCard.classList.add('hidden');
+      }
       const card = document.getElementById('payCard');
       const upi = String(billData.hostUpi || '').trim();
       const qr = billData.hostQr || '';
@@ -470,13 +490,13 @@
         left.append(el('span', transferText(t)));
         if (t.settled) {
           const done = el('span', ' ✓ Paid');
-          done.style.cssText = 'color:#86efac; font-weight:800; font-size:12px';
+          done.style.cssText = 'color:var(--sage-dark); font-weight:800; font-size:12px';
           left.appendChild(done);
         }
         const right = document.createElement('div');
         right.style.cssText = 'display:flex; gap:8px; align-items:center';
         const amt = el('strong', formatINR(t.amount));
-        amt.style.color = '#86efac';
+        amt.style.color = 'var(--sage-dark)';
         right.appendChild(amt);
         if (!t.settled) {
           const pay = payButton(t.amount, t.to);
@@ -548,7 +568,7 @@
       const me = document.getElementById('viewerName').value;
       items.forEach((item) => {
         const row = document.createElement('div');
-        row.style.cssText = 'display:flex; justify-content:space-between; align-items:center; padding:12px; border-radius:12px; background:rgba(255,255,255,.05); border:1px solid rgba(255,255,255,.08)';
+        row.style.cssText = 'display:flex; justify-content:space-between; align-items:center; padding:12px; border-radius:12px; background:var(--card-mint); border:1px solid var(--card-border)';
         const label = document.createElement('label');
         label.style.cssText = 'display:flex; align-items:center; gap:12px; cursor:pointer';
         const cb = document.createElement('input');
@@ -561,7 +581,7 @@
         label.append(cb, el('span', item.name));
         label.lastChild.style.cssText = 'font-size:14px; font-weight:600';
         const price = el('span', formatINR(item.price));
-        price.style.cssText = 'font-weight:700; color:#86efac';
+        price.style.cssText = 'font-weight:700; color:var(--sage-dark)';
         row.append(label, price);
         container.appendChild(row);
       });
@@ -593,7 +613,7 @@
         const row = document.createElement('div');
         row.style.cssText = 'display:flex; justify-content:space-between; padding:10px 0; border-bottom:1px solid rgba(255,255,255,.06); font-size:14px';
         row.append(el('span', item.name), el('span', formatINR(item.price)));
-        row.lastChild.style.cssText = 'font-weight:700; color:#86efac';
+        row.lastChild.style.cssText = 'font-weight:700; color:var(--sage-dark)';
         container.appendChild(row);
       });
       document.getElementById('modalTotalBill').textContent = formatINR(billData.totalAmount || 0);
@@ -624,8 +644,17 @@
       document.getElementById('guestStepPay').classList.toggle('hidden', stage !== 4);
       document.getElementById('claimsCard').classList.toggle('hidden', stage !== 4 && stage !== 0);
     }
-    function initGuestFlow() {
+    async function initGuestFlow() {
       if (!billData || isDemo) { showGuestStage(0); return; }
+      // Guest mode off (admin Settings): guests must sign in first.
+      try {
+        const settings = await loadSiteSettings();
+        if (settings.guestMode === false && !currentUser) {
+          showMsg(msgBox, 'Guest mode is off. Please sign in to open this bill.');
+          setTimeout(() => { window.location.href = `login.html?billId=${encodeURIComponent(billData.id)}`; }, 1500);
+          return;
+        }
+      } catch { /* settings unreadable - guest mode stays on */ }
       const names = (billData.people || []).map((p) => p.name);
       if (!names.length || isHostViewer()) { showGuestStage(0); renderClaims(); return; }
       const stored = guestStored();
@@ -674,17 +703,19 @@
         const row = document.createElement('div');
         row.style.cssText = 'display:flex; justify-content:space-between; padding:8px 0; border-bottom:1px solid rgba(255,255,255,.06); font-size:14px';
         row.append(el('span', it.name), el('span', formatINR(it.price)));
-        row.lastChild.style.cssText = 'font-weight:700; color:#86efac';
+        row.lastChild.style.cssText = 'font-weight:700; color:var(--sage-dark)';
         itemsBox.appendChild(row);
       });
       const payBtn = document.getElementById('guestPayBillBtn');
       const link = payLinkWithAmount(billData.hostPayLink, info.owed, billData.hostName) || upiPayLink(billData.hostUpi, info.owed, billData.hostName);
-      if (link && info.owed > 0) { payBtn.href = link; payBtn.classList.remove('hidden'); }
-      else payBtn.classList.add('hidden');
+      const fallback = document.getElementById('guestPayFallback');
+      if (link && info.owed > 0) { payBtn.href = link; payBtn.classList.remove('hidden'); fallback.classList.add('hidden'); }
+      else { payBtn.classList.add('hidden'); fallback.classList.remove('hidden'); }
       const qrImg = document.getElementById('payQrImg');
       const dl = document.getElementById('guestDownloadQrBtn');
-      if (qrImg && qrImg.src) { dl.href = qrImg.src; dl.classList.remove('hidden'); }
-      else dl.classList.add('hidden');
+      const fallbackDl = document.getElementById('guestFallbackDl');
+      if (qrImg && qrImg.src) { dl.href = qrImg.src; dl.classList.remove('hidden'); fallbackDl.href = qrImg.src; }
+      else { dl.classList.add('hidden'); fallbackDl.removeAttribute('href'); }
       const wa = document.getElementById('guestWaShareBtn');
       wa.href = `https://wa.me/?text=${encodeURIComponent(`BillBaato bill - ${formatINR(total)} total. See what you owe and pay here: ${window.location.href}`)}`;
       const claimed = (() => { try { return localStorage.getItem(`bb_paid_claim_${billData.id}_${guestName}`) === '1'; } catch { return false; } })();
@@ -697,6 +728,13 @@
       else note.classList.add('hidden');
       renderClaims();
     }
+    document.getElementById('guestPayBillBtn').addEventListener('click', () => {
+      setTimeout(() => {
+        // If the payment app opened, this page is hidden. If we are
+        // still here, the payment did not open - offer the QR download.
+        if (!document.hidden) document.getElementById('guestPayFallback').classList.remove('hidden');
+      }, 2500);
+    });
     document.getElementById('guestPickAgainBtn').addEventListener('click', () => {
       guestName = '';
       try { sessionStorage.removeItem(GUEST_KEY()); } catch { /* ignore */ }

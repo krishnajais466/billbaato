@@ -179,13 +179,13 @@
         left.append(el('strong', transferText(t)));
         if (done) {
           const d = el('span', '✓ Paid');
-          d.style.cssText = 'color:#86efac; font-size:12px; font-weight:800';
+          d.style.cssText = 'color:var(--sage-dark); font-size:12px; font-weight:800';
           left.appendChild(d);
         }
         const right = document.createElement('div');
         right.style.cssText = 'display:flex; gap:8px; align-items:center; flex-wrap:wrap';
         const amt = el('strong', formatINR(t.amount));
-        amt.style.color = '#86efac';
+        amt.style.color = 'var(--sage-dark)';
         right.appendChild(amt);
         if (done) {
           const undo = document.createElement('button');

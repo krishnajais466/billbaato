@@ -106,7 +106,7 @@
         }
         left.appendChild(el('strong', `Bill by ${b.hostName || 'Host'}`));
         const total = el('strong', formatINR(b.totalAmount || 0));
-        total.style.color = '#86efac';
+        total.style.color = 'var(--sage-dark)';
         total.style.fontSize = '18px';
         total.style.flex = 'none';
         head.append(left, total);

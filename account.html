@@ -97,7 +97,7 @@
           <span style="font-weight:800; font-size:15px">+91</span>
           <input id="phoneInput" type="tel" inputmode="numeric" autocomplete="tel-national" class="field" placeholder="10-digit mobile number" maxlength="10" style="flex:1">
         </div>
-        <p id="phoneError" class="text-xs hidden" style="color:#f87171; margin:0">Enter a valid 10-digit mobile number.</p>
+        <p id="phoneError" class="text-xs hidden" style="color:var(--danger); margin:0">Enter a valid 10-digit mobile number.</p>
         <div style="display:flex; gap:8px">
           <button id="savePhoneBtn" type="button" class="btn-primary" style="flex:1; padding:13px; border-radius:14px">Save phone number</button>
           <button id="cancelPhoneBtn" type="button" class="btn-secondary hidden" style="padding:13px 18px; border-radius:14px; font-weight:700">Cancel</button>
@@ -125,7 +125,7 @@
         <p class="text-xs" style="color:var(--muted); margin:0">This is the QR code your friends will see. Anyone with the bill link can see it.</p>
       </div>
       <p id="acctQrEmpty" class="text-xs hidden" style="color:var(--muted); margin:0">No QR code yet. Save your UPI ID above, or upload your QR code, to show it here.</p>
-      <p id="acctPayLinkNote" class="text-xs hidden" style="margin:0; font-weight:700; color:#86efac"></p>
+      <p id="acctPayLinkNote" class="text-xs hidden" style="margin:0; font-weight:700; color:var(--sage-dark)"></p>
       <div style="display:flex; gap:8px; flex-wrap:wrap">
         <a id="acctDownloadQrBtn" class="btn-secondary hidden" style="padding:11px 16px; border-radius:12px; font-size:13px; font-weight:700; text-decoration:none" download="billbaato-qr.png">Download QR code</a>
         <a id="acctPayBillBtn" class="btn-primary hidden" style="padding:11px 16px; border-radius:12px; font-size:13px; font-weight:700; text-decoration:none">Pay the bill</a>

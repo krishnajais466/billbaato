@@ -608,6 +608,8 @@ export async function recordScan(ok) {
     const { db, doc, setDoc, increment, serverTimestamp } = await import('./firebase-config.js');
     await setDoc(doc(db, 'siteStats', 'scans'), {
       [ok ? 'ok' : 'failed']: increment(1),
+      lastAt: serverTimestamp(),
+      lastOk: !!ok,
       updatedAt: serverTimestamp()
     }, { merge: true });
   } catch { /* offline - the scan itself still worked */ }
@@ -735,4 +737,55 @@ export function billsToCsv(bills) {
     return cells.map((c) => '"' + String(c).replace(/"/g, '""') + '"').join(',');
   });
   return [head.join(','), ...rows].join('\n');
+}
+
+/* ---------- Site settings (admin Settings section) ----------
+   One document: siteSettings/settings = {
+     maintenance: { on, message },
+     allowSignups: true/false, guestMode: true/false, scanEnabled: true/false
+   }
+   Readable by anyone (the site needs to read the switches before sign-in);
+   writable only by the two owner emails (see firestore.rules).
+   Cached for 60 seconds so pages do not re-read on every check. */
+let _siteSettingsCache = null;
+let _siteSettingsAt = 0;
+export async function loadSiteSettings() {
+  if (_siteSettingsCache && Date.now() - _siteSettingsAt < 60000) return _siteSettingsCache;
+  try {
+    const { db, doc, getDoc } = await import('./firebase-config.js');
+    const snap = await getDoc(doc(db, 'siteSettings', 'settings'));
+    _siteSettingsCache = snap.exists() ? snap.data() : {};
+    _siteSettingsAt = Date.now();
+    return _siteSettingsCache;
+  } catch { return _siteSettingsCache || {}; }
+}
+export async function saveSiteSettings(patch) {
+  try {
+    const { db, doc, setDoc, serverTimestamp } = await import('./firebase-config.js');
+    await setDoc(doc(db, 'siteSettings', 'settings'), { ...patch, updatedAt: serverTimestamp() }, { merge: true });
+    _siteSettingsCache = { ...(_siteSettingsCache || {}), ...patch };
+    _siteSettingsAt = Date.now();
+    return true;
+  } catch { return false; }
+}
+
+/* ---------- Extra admins (admin Settings section) ----------
+   siteSettings/admins = { emails: ['extra@example.com'] }.
+   The two owner emails are always admins and are never stored here,
+   so they can never be removed. */
+export async function loadAdminEmails() {
+  try {
+    const { db, doc, getDoc } = await import('./firebase-config.js');
+    const snap = await getDoc(doc(db, 'siteSettings', 'admins'));
+    const list = snap.exists() ? (snap.data().emails || []) : [];
+    return list.map((e) => String(e || '').trim().toLowerCase()).filter(Boolean);
+  } catch { return []; }
+}
+export async function saveAdminEmails(emails) {
+  try {
+    const { db, doc, setDoc, serverTimestamp } = await import('./firebase-config.js');
+    const clean = [...new Set(emails.map((e) => String(e || '').trim().toLowerCase()).filter(Boolean))];
+    await setDoc(doc(db, 'siteSettings', 'admins'), { emails: clean, updatedAt: serverTimestamp() }, { merge: true });
+    return true;
+  } catch { return false; }
 }

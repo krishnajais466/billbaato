@@ -44,7 +44,7 @@
 
     <div id="payCard" class="dark-card rise rise-1 hidden" style="padding:24px; display:grid; gap:14px">
       <div style="text-align:center; padding:16px; border-radius:16px; background:rgba(34,197,94,.08); border:1px solid rgba(34,197,94,.3)">
-        <p class="text-xs font-bold" style="color:#86efac; margin:0">You owe</p>
+        <p class="text-xs font-bold" style="color:var(--sage-dark); margin:0">You owe</p>
         <p id="payOwedAmount" class="money text-4xl font-extrabold" style="margin:6px 0 0">₹0.00</p>
         <p id="payOwedLine" class="text-sm" style="color:var(--muted); margin:6px 0 0"></p>
       </div>
@@ -53,6 +53,10 @@
         <img id="payQrImg" alt="Host payment QR code" style="width:200px; height:200px; object-fit:contain; border-radius:12px; background:#fff; padding:8px">
       </div>
       <a id="payBillBtn" class="btn-primary big-action" style="text-decoration:none; text-align:center">Pay the bill</a>
+      <div id="payFallback" class="hidden" style="padding:14px; border-radius:14px; background:rgba(245,165,36,.08); border:1px solid rgba(245,165,36,.35); display:grid; gap:10px">
+        <p class="text-sm" style="margin:0; font-weight:700">Payment did not open. Download the QR code and pay from your UPI app instead.</p>
+        <a id="payFallbackDl" class="btn-primary big-action" style="text-decoration:none; text-align:center" download="billbaato-qr.png">Download QR code</a>
+      </div>
       <div style="display:flex; gap:8px; flex-wrap:wrap">
         <a id="payDownloadQrBtn" class="btn-secondary" style="flex:1; padding:12px; border-radius:14px; font-size:13px; font-weight:700; text-decoration:none; text-align:center" download="billbaato-qr.png">Download QR code</a>
         <a id="payWaShareBtn" class="btn-secondary" style="flex:1; padding:12px; border-radius:14px; font-size:13px; font-weight:700; text-decoration:none; text-align:center" target="_blank" rel="noopener">Share on WhatsApp</a>
@@ -61,7 +65,7 @@
         <button id="payIPaidBtn" type="button" class="btn-secondary" style="flex:1; padding:13px; border-radius:14px; font-weight:700">I paid</button>
         <button id="payMarkPaidBtn" type="button" class="btn-primary" style="flex:1; padding:13px; border-radius:14px">Mark as paid</button>
       </div>
-      <p id="payPaidNote" class="text-sm hidden" style="margin:0; font-weight:700; color:#86efac"></p>
+      <p id="payPaidNote" class="text-sm hidden" style="margin:0; font-weight:700; color:var(--sage-dark)"></p>
       <a id="backToBillLink" href="#" class="btn-secondary big-action-secondary" style="text-align:center">Back to the bill</a>
     </div>
   </div>
@@ -176,7 +180,7 @@
         const row = document.createElement('div');
         row.style.cssText = 'display:flex; justify-content:space-between; padding:8px 0; border-bottom:1px solid rgba(255,255,255,.06); font-size:14px';
         row.append(el('span', it.name), el('span', formatINR(it.price)));
-        row.lastChild.style.cssText = 'font-weight:700; color:#86efac';
+        row.lastChild.style.cssText = 'font-weight:700; color:var(--sage-dark)';
         itemsBox.appendChild(row);
       });
       const upi = String(billData.hostUpi || '').trim();
@@ -185,8 +189,9 @@
       const img = document.getElementById('payQrImg');
       const dl = document.getElementById('payDownloadQrBtn');
       const qrSrc = qr || (validUpiId(upi) ? qrCodeImageUrl(upi, billData.hostName) : '');
-      if (qrSrc) { img.src = qrSrc; wrap.classList.remove('hidden'); dl.href = qrSrc; dl.classList.remove('hidden'); }
-      else { wrap.classList.add('hidden'); dl.classList.add('hidden'); }
+      const fallbackDl = document.getElementById('payFallbackDl');
+      if (qrSrc) { img.src = qrSrc; wrap.classList.remove('hidden'); dl.href = qrSrc; dl.classList.remove('hidden'); fallbackDl.href = qrSrc; }
+      else { wrap.classList.add('hidden'); dl.classList.add('hidden'); fallbackDl.removeAttribute('href'); }
       if (qr && !billData.hostPayLink) {
         decodeQrText(qr).then((text) => {
           const link = extractPaymentLink(text);
@@ -206,10 +211,18 @@
     }
     function refreshPayLink(info) {
       const btn = document.getElementById('payBillBtn');
+      const fallback = document.getElementById('payFallback');
       const link = payLinkWithAmount(billData.hostPayLink, info.owed, billData.hostName) || upiPayLink(billData.hostUpi, info.owed, billData.hostName);
-      if (link && info.owed > 0) { btn.href = link; btn.classList.remove('hidden'); }
-      else btn.classList.add('hidden');
+      if (link && info.owed > 0) { btn.href = link; btn.classList.remove('hidden'); fallback.classList.add('hidden'); }
+      else { btn.classList.add('hidden'); fallback.classList.remove('hidden'); }
     }
+    // If the UPI app does not open, this page stays visible - after
+    // 2.5 seconds show the Download QR fallback.
+    document.getElementById('payBillBtn').addEventListener('click', () => {
+      setTimeout(() => {
+        if (!document.hidden) document.getElementById('payFallback').classList.remove('hidden');
+      }, 2500);
+    });
     document.getElementById('payIPaidBtn').addEventListener('click', async () => {
       try { localStorage.setItem(`bb_paid_claim_${billData.id}_${guestName}`, '1'); } catch { /* ignore */ }
       try {

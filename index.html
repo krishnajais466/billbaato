@@ -306,7 +306,14 @@
     })();
   </script>
   <script type="module">
-    import { loadBills, formatINR, loadSiteDoc, el } from './app-core.js';
+    import { loadBills, formatINR, loadSiteDoc, loadSiteSettings, el } from './app-core.js';
+    // Maintenance mode (admin Settings): when the admin turns the
+    // site off, visitors see the fixing message instead of the site.
+    loadSiteSettings().then((settings) => {
+      if (settings.maintenance && settings.maintenance.on) {
+        document.body.innerHTML = '<main style="min-height:100vh; display:grid; place-items:center; padding:24px; text-align:center; font-family:system-ui, sans-serif"><div><h1 style="font-size:24px">BillBaato</h1><p style="font-size:16px; color:#555">' + String(settings.maintenance.message || 'We are fixing something, back soon.').replace(/</g, '&lt;') + '</p></div></main>';
+      }
+    }).catch(() => { /* settings unreadable - site stays on */ });
     // Announcement from admin (siteStats/announcement), shown only when on.
     loadSiteDoc('announcement').then((a) => {
       if (a && a.on && String(a.text || '').trim()) {
@@ -332,7 +339,7 @@
         meta.style.color = 'var(--muted)';
         left.appendChild(meta);
         const total = el('strong', formatINR(b.totalAmount || 0));
-        total.style.color = '#86efac';
+        total.style.color = 'var(--sage-dark)';
         total.style.fontSize = '18px';
         const actions = document.createElement('div');
         actions.style.cssText = 'display:flex; gap:8px; flex-wrap:wrap; align-items:center';

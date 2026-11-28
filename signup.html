@@ -125,7 +125,7 @@
   <script type="module">
     window.__bb_auth_ready = true;
     import { auth, createUserWithEmailAndPassword, updateProfile, onAuthStateChanged, setPersistence, browserLocalPersistence, browserSessionPersistence } from './firebase-config.js';
-    import { showMsg, hideMsg, validName, validEmail, validPassword, authErrorMessage, saveProfileName, saveSignedInProfile, isEmailBlocked } from './app-core.js';
+    import { showMsg, hideMsg, validName, validEmail, validPassword, authErrorMessage, saveProfileName, saveSignedInProfile, isEmailBlocked, loadSiteSettings } from './app-core.js';
     import { initCoin } from './coin.js';
 
     try { initCoin('coinCanvas'); } catch (e) { /* coin failed, page still works */ }
@@ -193,6 +193,14 @@
 
     document.getElementById('signupBtn').addEventListener('click', async () => {
       hideMsg(msgBox);
+      // New sign-ups off (admin Settings): stop here, plainly.
+      try {
+        const settings = await loadSiteSettings();
+        if (settings.allowSignups === false) {
+          showMsg(msgBox, 'New sign-ups are stopped for now. Please try later.');
+          return;
+        }
+      } catch { /* settings unreadable - sign-ups stay on */ }
       const name = document.getElementById('suName').value.trim();
       const email = document.getElementById('suEmail').value.trim();
       const password = document.getElementById('suPassword').value;

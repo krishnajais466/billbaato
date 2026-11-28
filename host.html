@@ -94,7 +94,7 @@
         <div id="justUsNames" style="display:grid; gap:8px"></div>
         <button id="justUsContinueBtn" type="button" class="btn-primary" style="padding:13px; border-radius:14px">Continue</button>
       </div>
-      <p id="whoSelected" class="text-sm hidden" style="margin:0; font-weight:700; color:#86efac"></p>
+      <p id="whoSelected" class="text-sm hidden" style="margin:0; font-weight:700; color:var(--sage-dark)"></p>
       <button id="changeWhoBtn" type="button" class="btn-secondary hidden" style="padding:10px 16px; border-radius:12px; font-size:13px; font-weight:700; justify-self:start">Change</button>
     </section>
 
@@ -102,7 +102,7 @@
       <div class="dark-card" style="padding:22px">
         <p class="text-xs font-semibold uppercase" style="color:var(--muted)">Total Bill</p>
         <h2 id="displayTotal" class="money text-3xl font-extrabold" style="margin:6px 0">₹0.00</h2>
-        <span id="itemCountBadge" class="inline-block text-xs px-3 py-1 rounded-full" style="background:rgba(34,197,94,.15); color:#86efac; border:1px solid rgba(34,197,94,.3)">0 Items Added</span>
+        <span id="itemCountBadge" class="inline-block text-xs px-3 py-1 rounded-full" style="background:rgba(34,197,94,.15); color:var(--sage-dark); border:1px solid rgba(34,197,94,.3)">0 Items Added</span>
         <p id="perPersonHint" class="text-xs" style="color:var(--muted); margin:8px 0 0">Add items to see what each person pays.</p>
       </div>
       <!-- Step 2: how to make the bill. One tap, then the form below opens. -->
@@ -189,9 +189,9 @@
           <div class="scan-bar"><div id="scanBarFill" class="scan-bar-fill"></div></div>
           <p id="scanText" class="scan-text">Reading your bill… 0%</p>
         </div>
-        <div class="table-scroll" style="overflow-x:auto; border-radius:14px; border:1px solid rgba(255,255,255,.1); background:rgba(0,0,0,.3)">
+        <div class="table-scroll" style="overflow-x:auto; border-radius:14px; border:1px solid var(--card-border); background:var(--card-mint)">
           <table style="width:100%; text-align:left; font-size:14px; border-collapse:collapse">
-            <thead style="background:rgba(255,255,255,.05); font-size:12px; color:var(--muted)">
+            <thead style="background:var(--bg2); font-size:12px; color:var(--muted)">
               <tr><th style="padding:12px">Item</th><th style="padding:12px; width:110px">Category</th><th style="padding:12px; width:120px">Price</th><th style="padding:12px; width:104px; text-align:center">Action</th></tr>
             </thead>
             <tbody id="itemsTableBody"></tbody>
@@ -211,7 +211,7 @@
         </div>
         <p class="text-xs" style="color:var(--muted); margin:6px 0 0">Tax and tip are added to the total by themselves.</p>
         <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:12px">
-          <button id="addItemBtn" class="btn-secondary" style="padding:9px 16px; border-radius:12px; font-size:12px; font-weight:700; color:#86efac">+ Add an item</button>
+          <button id="addItemBtn" class="btn-secondary" style="padding:9px 16px; border-radius:12px; font-size:12px; font-weight:700; color:var(--sage-dark)">+ Add an item</button>
           <button id="loadExampleBtn" class="btn-secondary" style="padding:9px 16px; border-radius:12px; font-size:12px; font-weight:700">Try example items</button>
         </div>
         <div id="splitPreview" class="hidden" style="margin-top:16px; padding:16px; border-radius:16px; background:rgba(34,197,94,.07); border:1px solid rgba(34,197,94,.25); display:grid; gap:8px">
@@ -227,11 +227,13 @@
            their own payment app. -->
       <div id="voiceBox" style="border-top:1px solid rgba(255,255,255,.08); padding-top:22px; display:grid; gap:10px; order:5">
         <label class="block text-sm font-bold">Voice note <span style="color:var(--muted); font-weight:400">(optional, up to 30 seconds)</span></label>
+        <p class="text-xs" style="color:var(--muted); margin:0">Tap to record a short message for your friends. It is saved with the bill and they can play it on the bill page.</p>
         <div style="display:flex; gap:8px; flex-wrap:wrap">
-          <button id="voiceRecBtn" type="button" class="btn-secondary" style="padding:11px 16px; border-radius:12px; font-weight:700">Record voice note</button>
-          <button id="voiceStopBtn" type="button" class="btn-secondary hidden" style="padding:11px 16px; border-radius:12px; font-weight:700">Stop</button>
+          <button id="voiceRecBtn" type="button" class="btn-primary" style="padding:14px 20px; border-radius:14px; font-size:15px">Add voice note</button>
+          <button id="voiceStopBtn" type="button" class="btn-secondary hidden" style="padding:14px 20px; border-radius:14px; font-size:15px; font-weight:700">Stop recording</button>
           <button id="voiceDelBtn" type="button" class="btn-secondary hidden" style="padding:11px 16px; border-radius:12px; font-weight:700; color:#fca5a5">Delete note</button>
         </div>
+        <p id="voiceStatus" class="text-xs hidden" style="color:var(--muted); margin:0"></p>
         <audio id="voicePlayer" controls class="hidden" style="width:100%"></audio>
       </div>
       <div id="getPaidSection" style="border-top:1px solid rgba(255,255,255,.08); padding-top:22px; display:grid; gap:12px; order:5">
@@ -255,7 +257,7 @@
         <div class="sticky-total"><span class="text-sm font-bold" style="color:var(--muted)">Total</span><strong id="stickyTotal" class="money">₹0.00</strong></div>
         <button id="saveBillBtn" class="btn-primary w-full" style="width:100%; padding:16px; border-radius:16px; font-size:16px">Make the bill link</button>
         <div id="shareBox" class="hidden" style="margin-top:16px; padding:16px; border-radius:16px; background:rgba(0,0,0,.5); border:1px solid rgba(34,197,94,.4)">
-          <p class="text-xs font-semibold" style="color:#86efac; margin:0 0 8px">Send this link to your friends:</p>
+          <p class="text-xs font-semibold" style="color:var(--sage-dark); margin:0 0 8px">Send this link to your friends:</p>
           <p class="text-xs" style="color:var(--muted); margin:0 0 8px">Anyone with this link can see the bill. No sign-in needed.</p>
           <div class="flex gap-2 row-wrap" style="display:flex; gap:8px">
             <input id="billShareUrl" readonly class="field" style="flex:1; font-size:12px; font-family:monospace">
@@ -337,7 +339,7 @@
 
   <script type="module">
     import { auth, db, onAuthStateChanged, signOut, doc, setDoc, serverTimestamp } from './firebase-config.js';
-    import { el, showMsg, hideMsg, validAmount, guestLoad, guestSave, guestBillId, loadGroups, saveGroups, loadBills, computeSettlement, transferText, formatINR, upsertBill, CATEGORIES, categoryLabel, profileName, profilePhoto, profileInitial, storedProfile, loadHostPay, saveHostPay, qrCodeImageUrl, validUpiId, recordScan, decodeQrText, extractPaymentLink, saveAccountExtras, markPendingBill, clearPendingBill, loadFavs, toggleFav, isFav } from './app-core.js';
+    import { el, showMsg, hideMsg, validAmount, guestLoad, guestSave, guestBillId, loadGroups, saveGroups, loadBills, computeSettlement, transferText, formatINR, upsertBill, CATEGORIES, categoryLabel, profileName, profilePhoto, profileInitial, storedProfile, loadHostPay, saveHostPay, qrCodeImageUrl, validUpiId, recordScan, decodeQrText, extractPaymentLink, saveAccountExtras, markPendingBill, clearPendingBill, loadFavs, toggleFav, isFav, loadSiteSettings } from './app-core.js';
 
     // ---- Host avatar (20 Nov 2026): Google profile photo next to
     // "Welcome, …", same pattern as the Account page. Shows the SAVED
@@ -698,14 +700,14 @@
       items.forEach((item, index) => {
         total += Number(item.price || 0);
         const tr = document.createElement('tr');
-        tr.style.borderTop = '1px solid rgba(255,255,255,.06)';
+        tr.style.borderTop = '1px solid var(--card-border)';
         // Plain text, not inputs: on a phone the old inline inputs looked
         // like plain text, so nobody could see how to change a name or a
         // price. Now each row shows the name + price, with a clear Edit
         // button (change name and price, then Save) and a Delete button.
         const tdName = document.createElement('td'); tdName.style.padding = '10px 12px';
         const nameText = el('span', item.name);
-        nameText.style.cssText = 'color:#e5e7eb; font-weight:600; font-size:16px';
+        nameText.style.cssText = 'color:var(--ink); font-weight:600; font-size:16px';
         tdName.appendChild(nameText);
         const tdCat = document.createElement('td'); tdCat.style.padding = '10px 12px';
         const catText = el('span', categoryLabel(item.category || 'food'));
@@ -713,7 +715,7 @@
         tdCat.appendChild(catText);
         const tdPrice = document.createElement('td'); tdPrice.style.padding = '10px 12px';
         const priceText = el('strong', formatINR(Number(item.price || 0)));
-        priceText.style.cssText = 'color:#86efac; font-weight:700; font-size:16px; white-space:nowrap';
+        priceText.style.cssText = 'color:var(--sage-dark); font-weight:700; font-size:16px; white-space:nowrap';
         tdPrice.appendChild(priceText);
         const tdAct = document.createElement('td'); tdAct.style.cssText = 'padding:10px 12px; text-align:center';
         const actWrap = document.createElement('div');
@@ -721,12 +723,12 @@
         const editBtn = el('button', 'Edit');
         editBtn.type = 'button';
         editBtn.setAttribute('aria-label', 'Edit ' + item.name);
-        editBtn.style.cssText = 'background:rgba(255,255,255,.08); border:1px solid rgba(255,255,255,.15); color:#e5e7eb; font-weight:700; font-size:12px; padding:6px 12px; border-radius:10px; cursor:pointer';
+        editBtn.style.cssText = 'background:var(--card); border:1px solid var(--sage-dark); color:var(--sage-dark); font-weight:700; font-size:12px; padding:6px 12px; border-radius:10px; cursor:pointer';
         editBtn.addEventListener('click', () => { editingIndex = index; renderItems(); });
         const delBtn = el('button', 'Delete');
         delBtn.type = 'button';
         delBtn.setAttribute('aria-label', 'Delete ' + item.name);
-        delBtn.style.cssText = 'background:none; border:1px solid rgba(248,113,113,.4); color:#f87171; font-weight:700; font-size:12px; padding:6px 12px; border-radius:10px; cursor:pointer';
+        delBtn.style.cssText = 'background:var(--card); border:1px solid var(--danger); color:var(--danger); font-weight:700; font-size:12px; padding:6px 12px; border-radius:10px; cursor:pointer';
         delBtn.addEventListener('click', () => {
           if (editingIndex === index) editingIndex = null;
           else if (editingIndex !== null && editingIndex > index) editingIndex -= 1;
@@ -743,7 +745,7 @@
           const trEdit = document.createElement('tr');
           const tdEdit = document.createElement('td');
           tdEdit.colSpan = 4;
-          tdEdit.style.cssText = 'padding:4px 12px 14px; background:rgba(34,197,94,.05)';
+          tdEdit.style.cssText = 'padding:4px 12px 14px; background:var(--card-mint)';
           const editWrap = document.createElement('div');
           editWrap.style.cssText = 'display:grid; gap:8px';
           const editName = document.createElement('input');
@@ -813,7 +815,7 @@
           whoWrap.appendChild(whoLabel);
           whoNames.forEach((n) => {
             const label = document.createElement('label');
-            label.style.cssText = 'display:flex; align-items:center; gap:6px; cursor:pointer; padding:6px 10px; border-radius:10px; background:rgba(255,255,255,.05); border:1px solid rgba(255,255,255,.1); font-size:12px; font-weight:700';
+            label.style.cssText = 'display:flex; align-items:center; gap:6px; cursor:pointer; padding:6px 10px; border-radius:10px; background:var(--card-mint); border:1px solid var(--card-border); font-size:12px; font-weight:700';
             const cb = document.createElement('input');
             cb.type = 'checkbox';
             cb.checked = item.claimedBy.includes(n);
@@ -872,7 +874,7 @@
             const row = document.createElement('div');
             row.className = 'transfer-row row-in';
             row.append(el('span', transferText(t)), el('strong', formatINR(t.amount)));
-            row.lastChild.style.color = '#86efac';
+            row.lastChild.style.color = 'var(--sage-dark)';
             previewList.appendChild(row);
           });
         }
@@ -1212,8 +1214,23 @@
       } catch { /* photo save failed - scanning still goes ahead */ }
     }
 
+    // Receipt scan on/off (admin Settings): when the admin turns the
+    // scan off, the photo is still saved with the bill, but nothing is
+    // scanned - the host adds items by hand instead.
+    let scanEnabledCache = null;
+    async function scanIsEnabled() {
+      if (scanEnabledCache === null) {
+        try { const s = await loadSiteSettings(); scanEnabledCache = s.scanEnabled !== false; }
+        catch { scanEnabledCache = true; }
+      }
+      return scanEnabledCache;
+    }
     async function runOcr(source, sourceName) {
       saveReceiptPhoto(source);
+      if (!(await scanIsEnabled())) {
+        showMsg(msgBox, 'Receipt scan is off for now. Add items by hand.', 'info');
+        return;
+      }
       const loader = document.getElementById('ocrLoader');
       const scanPreview = document.getElementById('scanPreview');
       let previewUrl = null;
@@ -1687,33 +1704,70 @@
     const voiceStopBtn = document.getElementById('voiceStopBtn');
     const voiceDelBtn = document.getElementById('voiceDelBtn');
     const voicePlayer = document.getElementById('voicePlayer');
+    const voiceStatus = document.getElementById('voiceStatus');
+    function setVoiceStatus(text) {
+      voiceStatus.textContent = text || '';
+      voiceStatus.classList.toggle('hidden', !text);
+    }
     voiceRecBtn.addEventListener('click', async () => {
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        showMsg(msgBox, 'This browser cannot record audio. Try Chrome on your phone.');
+        setVoiceStatus('Recording is not available in this browser.');
+        return;
+      }
       try {
         const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
         voiceChunks = [];
-        voiceRecorder = new MediaRecorder(stream);
+        // Low bitrate (32 kbps): a 30-second note stays small, so it
+        // always fits inside the bill when it is saved.
+        let recOptions = { audioBitsPerSecond: 32000 };
+        try { voiceRecorder = new MediaRecorder(stream, recOptions); }
+        catch { voiceRecorder = new MediaRecorder(stream); }
         voiceRecorder.ondataavailable = (e) => { if (e.data.size) voiceChunks.push(e.data); };
         voiceRecorder.onstop = async () => {
           stream.getTracks().forEach((t) => t.stop());
           const blob = new Blob(voiceChunks, { type: voiceRecorder.mimeType || 'audio/webm' });
-          voiceNoteMime = blob.type || 'audio/webm';
-          voiceNoteData = await new Promise((res) => {
+          const data = await new Promise((res) => {
             const r = new FileReader();
             r.onload = () => res(String(r.result || ''));
             r.readAsDataURL(blob);
           });
+          // Guard: a note bigger than ~700 KB could break the bill save
+          // (Firestore documents are at most 1 MB, and the bill also
+          // holds the receipt photo). Refuse it plainly, keep recording
+          // possible with a shorter note.
+          if (data.length > 700000) {
+            voiceNoteData = ''; voiceNoteMime = '';
+            setVoiceStatus('That note is too big to save. Please record a shorter one (under 15 seconds).');
+            showMsg(msgBox, 'Voice note is too big to save. Record a shorter one.');
+            return;
+          }
+          voiceNoteMime = blob.type || 'audio/webm';
+          voiceNoteData = data;
           voicePlayer.src = voiceNoteData;
           voicePlayer.classList.remove('hidden');
           voiceDelBtn.classList.remove('hidden');
+          setVoiceStatus('Voice note recorded. It will be saved with this bill - your friends can play it on the bill page.');
           showMsg(msgBox, 'Voice note added to this bill.', 'ok');
         };
         voiceRecorder.start();
         voiceRecBtn.classList.add('hidden');
         voiceStopBtn.classList.remove('hidden');
         voiceRecBtn.textContent = 'Recording…';
+        setVoiceStatus('Recording… Tap Stop recording when you are done (max 30 seconds).');
         voiceTimer = setTimeout(() => voiceStopBtn.click(), 30000);
-      } catch {
-        showMsg(msgBox, 'Could not use the microphone. Check the browser permission and try again.');
+      } catch (err) {
+        const name = (err && err.name) || '';
+        if (name === 'NotAllowedError' || name === 'SecurityError') {
+          showMsg(msgBox, 'Please allow microphone access, then tap Add voice note again.');
+          setVoiceStatus('Microphone is blocked. Allow microphone access in your browser, then try again.');
+        } else if (name === 'NotFoundError' || name === 'OverconstrainedError') {
+          showMsg(msgBox, 'No microphone found on this device.');
+          setVoiceStatus('No microphone found on this device.');
+        } else {
+          showMsg(msgBox, 'Could not use the microphone. Check the browser permission and try again.');
+          setVoiceStatus('Could not start recording. Tap Add voice note to try again.');
+        }
       }
     });
     voiceStopBtn.addEventListener('click', () => {
@@ -1721,10 +1775,12 @@
       if (voiceRecorder && voiceRecorder.state !== 'inactive') voiceRecorder.stop();
       voiceStopBtn.classList.add('hidden');
       voiceRecBtn.classList.remove('hidden');
-      voiceRecBtn.textContent = 'Record voice note';
+      voiceRecBtn.textContent = 'Add voice note';
+      setVoiceStatus('');
     });
     voiceDelBtn.addEventListener('click', () => {
       voiceNoteData = ''; voiceNoteMime = '';
+      setVoiceStatus('');
       voicePlayer.removeAttribute('src');
       voicePlayer.classList.add('hidden');
       voiceDelBtn.classList.add('hidden');

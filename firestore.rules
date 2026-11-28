@@ -31,6 +31,12 @@ service cloud.firestore {
     function isSignedIn() {
       return request.auth != null;
     }
+    // The two owner emails. Used for admin-only writes below.
+    function isOwner() {
+      return isSignedIn() && request.auth.token.email in [
+        'krishnajaiswal.dev@gmail.com', 'krishnajais4666@gmail.com'
+      ];
+    }
     function isHost(bill) {
       return isSignedIn() && bill.hostUid == request.auth.uid;
     }
@@ -71,10 +77,45 @@ service cloud.firestore {
     match /users/{uid} {
       allow get: if isSignedIn() && request.auth.uid == uid;
       allow create, update: if isSignedIn() && request.auth.uid == uid
-        && request.resource.data.keys().hasOnly(['displayName', 'email', 'photoURL', 'phoneNumber', 'updatedAt'])
+        && request.resource.data.keys().hasOnly(['displayName', 'email', 'photoURL', 'phoneNumber', 'upiId', 'qrPhoto', 'payLink', 'updatedAt'])
         && request.resource.data.displayName is string
         && request.resource.data.email is string;
       allow list, delete: if false;
+    }
+
+    // Site stats (28 Nov 2026): counters the site itself writes and reads.
+    //   siteStats/visits = { total, days: {...}, pages: {...} }
+    //   siteStats/scans  = { ok, failed, lastAt, lastOk }
+    //   siteStats/announcement = { text, on }  (shown on Home for everyone)
+    // Anyone may READ them (Home needs the announcement without sign-in).
+    // Visits/scans are written by any visitor - that is the point of the
+    // counters, and they hold no personal data. Only an owner may write
+    // the announcement or delete a counter.
+    match /siteStats/{docId} {
+      allow get: if true;
+      allow create, update: if (docId == 'announcement' && isOwner())
+        || docId in ['visits', 'scans'];
+      allow delete: if isOwner();
+      allow list: if false;
+    }
+
+    // Blocked emails (admin only): blocked/{lowercase-email} = { email, blockedAt }.
+    // Signed-in users may check one email (login refuses blocked emails).
+    // Only an owner may list, add or remove entries.
+    match /blocked/{email} {
+      allow get: if isSignedIn();
+      allow list, create, delete: if isOwner();
+      allow update: if false;
+    }
+
+    // Site settings (admin Settings section): siteSettings/settings holds
+    // maintenance / sign-ups / guest mode / scan switches, and
+    // siteSettings/admins holds extra admin emails. Anyone may read them
+    // (the site checks the switches before sign-in). Only an owner writes.
+    match /siteSettings/{docId} {
+      allow get: if true;
+      allow create, update, delete: if isOwner();
+      allow list: if false;
     }
 
     // Admin allow-list for the audit console: an admin can read only their own

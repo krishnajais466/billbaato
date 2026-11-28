@@ -58,7 +58,7 @@
         </div>
         <div>
           <p class="text-xs font-semibold uppercase" style="color:var(--muted); margin:0 0 4px">You received</p>
-          <strong id="reportReceived" style="font-size:24px; color:#86efac">₹0.00</strong>
+          <strong id="reportReceived" style="font-size:24px; color:var(--sage-dark)">₹0.00</strong>
         </div>
       </div>
       <p class="text-xs" style="color:var(--muted); margin:0">Paid = what you paid on bills this month. Received = what friends paid you on bills you hosted. Bills saved on this phone only.</p>
@@ -68,7 +68,7 @@
       <div class="dark-card" style="padding:22px">
         <p class="text-xs font-semibold uppercase" style="color:var(--muted)">Total spent</p>
         <h2 id="totalSpent" class="text-3xl font-extrabold" style="margin:6px 0">₹0.00</h2>
-        <span id="billCountBadge" class="inline-block text-xs px-3 py-1 rounded-full" style="background:rgba(34,197,94,.15); color:#86efac; border:1px solid rgba(34,197,94,.3)">0 bills</span>
+        <span id="billCountBadge" class="inline-block text-xs px-3 py-1 rounded-full" style="background:rgba(34,197,94,.15); color:var(--sage-dark); border:1px solid rgba(34,197,94,.3)">0 bills</span>
       </div>
       <div class="dark-card" style="padding:22px">
         <p class="text-xs font-semibold uppercase" style="color:var(--muted)">Your share</p>
@@ -151,7 +151,7 @@
         const top = document.createElement('div');
         top.style.cssText = 'display:flex; justify-content:space-between; font-size:14px';
         top.append(el('strong', categoryLabel(c)), el('strong', formatINR(amt)));
-        top.lastChild.style.color = '#86efac';
+        top.lastChild.style.color = 'var(--sage-dark)';
         const bar = document.createElement('div');
         bar.style.cssText = 'height:10px; border-radius:9999px; background:rgba(255,255,255,.08); overflow:hidden';
         const fill = document.createElement('div');
@@ -170,7 +170,7 @@
       friends.forEach((n) => {
         const row = document.createElement('div');
         row.className = 'row-in';
-        row.style.cssText = 'display:flex; justify-content:space-between; gap:8px; flex-wrap:wrap; padding:12px 16px; border-radius:12px; background:rgba(255,255,255,.05); border:1px solid rgba(255,255,255,.08)';
+        row.style.cssText = 'display:flex; justify-content:space-between; gap:8px; flex-wrap:wrap; padding:12px 16px; border-radius:12px; background:var(--card-mint); border:1px solid var(--card-border)';
         const left = el('span', n);
         left.style.fontWeight = '700';
         const right = el('span', `share ${formatINR(friendShare[n])} · paid ${formatINR(friendPaid[n] || 0)}`);

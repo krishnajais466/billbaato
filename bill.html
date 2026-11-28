@@ -47,7 +47,7 @@
         <a href="#" id="openSettleLink" class="btn-primary" style="padding:12px 20px; border-radius:14px; font-size:14px; font-weight:700; text-decoration:none">Pay now</a>
       </div>
       <div id="transferList" style="display:grid; gap:8px"></div>
-      <p class="text-xs" style="color:var(--muted); margin:0">No maths for you. This is all you need to know.</p>
+      <p class="text-xs" style="color:var(--muted); margin:0">No maths for you. This is all you need to know, maths hum kar lenge.</p>
     </div>
 
     <!-- How to pay - 1 tap opens your payment app, or scan the QR code.
@@ -55,7 +55,7 @@
          own payment app with the amount ready. -->
     <div class="dark-card rise rise-1 hidden" style="padding:24px; display:grid; gap:12px" id="payCard">
       <h2 class="text-base font-extrabold" style="margin:0">Pay</h2>
-      <p class="text-xs" style="color:var(--muted); margin:0">Tap Pay now, or scan the QR code.</p>
+      <p class="text-xs" style="color:var(--muted); margin:0">Tap Pay now, or scan the QR code. Paise dene ka time aa gaya, bhaag mat.</p>
       <div id="payQrWrap" class="hidden" style="display:grid; gap:10px; justify-items:start">
         <img id="payQrImg" alt="Host's payment QR code" style="width:180px; height:180px; object-fit:contain; border-radius:12px; background:#fff; padding:8px">
         <a id="payQrDownload" class="btn-secondary" style="padding:10px 18px; border-radius:12px; font-size:13px; font-weight:700; text-decoration:none" download="billbaato-qr.png">Download QR code</a>
@@ -407,7 +407,7 @@
       list.textContent = '';
       const transfers = settledTransfers();
       if (!transfers.length) {
-        list.appendChild(el('p', 'All settled. Nobody owes anyone.', 'text-sm'));
+        list.appendChild(el('p', 'All settled. Nobody owes anyone. Dosti safe!', 'text-sm'));
         return;
       }
       transfers.forEach((t) => {
@@ -474,7 +474,7 @@
         const chip = el('span', `${categoryLabel(c)} · ${formatINR(amt)}`, 'cat-chip');
         catBox.appendChild(chip);
       });
-      if (!Object.keys(cats).length) catBox.appendChild(el('span', 'No items yet.', 'text-xs'));
+      if (!Object.keys(cats).length) catBox.appendChild(el('span', 'No items yet. Khali bill se pet nahi bharta.', 'text-xs'));
       // Name suggestions for the People & Reminders form.
       const dl = document.getElementById('billPeopleList');
       dl.textContent = '';

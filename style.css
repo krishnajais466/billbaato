@@ -773,3 +773,10 @@ body.dark .site-footer { background: #010201; }
   display: flex; align-items: center; justify-content: center;
   font-family: var(--serif); font-size: 64px; font-weight: 700; color: var(--ink);
 }
+
+/* Photo choice sheet (28 Nov 2026): bottom sheet with two big choices -
+   Take photo (camera) or Upload from gallery. Reuses the menu-bar
+   opening animation so it slides and fades in. */
+.photo-sheet { position: fixed; inset: 0; background: rgba(1, 2, 1, 0.6); display: flex; align-items: flex-end; justify-content: center; z-index: 90; padding: 16px; }
+.photo-sheet.hidden { display: none; }
+.photo-sheet-box { width: 100%; max-width: 420px; animation: menuBarOpen 0.25s ease both; }

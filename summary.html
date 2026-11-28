@@ -114,7 +114,7 @@
       catList.textContent = '';
       const catEntries = Object.entries(cats).sort((a, b) => b[1] - a[1]);
       if (!catEntries.length) {
-        catList.appendChild(el('p', 'No bills this month yet.', 'text-sm'));
+        catList.appendChild(el('p', 'No bills this month yet. Is mahine abhi tak koi kharcha nahi, wah!', 'text-sm'));
       }
       catEntries.forEach(([c, amt]) => {
         const row = document.createElement('div');

@@ -42,7 +42,7 @@
     </header>
 
     <div id="settleMsg" class="msg msg-error hidden" role="alert"></div>
-    <p class="text-sm rise rise-1" style="color:var(--muted); margin:0; line-height:1.6">Pay, then tap Mark as paid.</p>
+    <p class="text-sm rise rise-1" style="color:var(--muted); margin:0; line-height:1.6">Pay, then tap Mark as paid. Paise de do, tension khatam.</p>
 
     <!-- Pay by QR code - the host's QR code preview. The QR photo
          saved with the bill is shown when there is one, otherwise the
@@ -145,7 +145,7 @@
       const doneCount = transfers.filter(isDone).length;
       document.getElementById('settleCount').textContent = transfers.length ? `${doneCount} of ${transfers.length} settled` : '';
       if (!transfers.length) {
-        list.appendChild(el('p', 'All settled. Nobody owes anyone.', 'text-sm'));
+        list.appendChild(el('p', 'All settled. Nobody owes anyone. Dosti safe!', 'text-sm'));
         return;
       }
       transfers.forEach((t) => {

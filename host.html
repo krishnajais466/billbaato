@@ -57,7 +57,7 @@
       </div>
     </header>
 
-    <div id="guestNote" class="msg msg-info hidden">You are a guest. This bill stays only on this phone. <a href="login.html">Sign in</a> to save it online.</div>
+    <div id="guestNote" class="msg msg-info hidden">You are a guest. This bill stays only on this phone. <a href="login.html">Sign in</a> to save it online. Guest ho to kya hua, bill to banta hai.</div>
     <div id="hostMsg" class="msg msg-error hidden" role="alert"></div>
 
     <section class="rise rise-1" style="display:grid; gap:12px">
@@ -69,13 +69,17 @@
       </div>
       <!-- One tap to start: photo first, then add an item. No reading needed. -->
       <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px">
-        <button type="button" class="btn-primary" style="padding:16px 10px; border-radius:16px; font-size:16px" onclick="document.getElementById('cameraBtn').click()">Take photo</button>
+        <button type="button" id="topPhotoBtn" class="btn-primary" style="padding:16px 10px; border-radius:16px; font-size:16px">Take photo</button>
         <button type="button" class="btn-secondary" style="padding:16px 10px; border-radius:16px; font-size:16px; font-weight:700" onclick="document.getElementById('addItemBtn').click()">Add item</button>
       </div>
     </section>
 
     <main class="dark-card rise rise-2 stack" style="padding:24px; display:grid; gap:24px">
-      <div>
+      <!-- Order (28 Nov 2026): Items first, then the bill link, then
+           Split / People / Get paid. The old order put Split and People
+           first, so the items list sat far down the page and the screen
+           below the photo buttons looked empty. -->
+      <div id="splitModeSection" style="order:3">
         <label class="block text-sm font-bold mb-2">Split</label>
         <div class="grid grid-cols-2 gap-3 mode-grid" style="display:grid; grid-template-columns:1fr 1fr; gap:12px">
           <button id="modeEqualBtn" class="btn-primary" type="button" aria-pressed="true" style="padding:14px; border-radius:14px; font-size:14px">Split equally</button>
@@ -86,7 +90,7 @@
         <p id="modeHint" class="text-xs" style="color:var(--muted); margin:10px 0 0">Split equally: everyone pays the same amount.</p>
       </div>
 
-      <div style="border-top:1px solid rgba(255,255,255,.08); padding-top:22px; display:grid; gap:12px">
+      <div id="peopleSection" style="border-top:1px solid rgba(255,255,255,.08); padding-top:22px; display:grid; gap:12px; order:4">
         <label class="block text-sm font-bold" for="peopleNames">People</label>
         <div class="flex gap-2 row-wrap" style="display:flex; gap:8px">
           <select id="groupPicker" class="field" style="flex:1; max-width:220px">
@@ -102,7 +106,7 @@
         </div>
       </div>
 
-      <div style="border-top:1px solid rgba(255,255,255,.08); padding-top:22px">
+      <div id="itemsSection" style="border-top:1px solid rgba(255,255,255,.08); padding-top:22px; order:1">
         <div class="flex justify-between items-center mb-4 row-wrap" style="display:flex; justify-content:space-between; align-items:center">
           <div>
             <label class="block text-sm font-bold">Items</label>
@@ -110,7 +114,7 @@
             <!-- Receipt reader status (26 Nov 2026 fix): nothing downloads
                  until a photo is picked. Gemini reads the bill first on the
                  live site; the on-device reader is only a fallback. -->
-            <p id="ocrReaderStatus" class="text-xs" style="color:var(--muted); margin:6px 0 0">Tap Take Photo or Choose Photo to scan a receipt.</p>
+            <p id="ocrReaderStatus" class="text-xs" style="color:var(--muted); margin:6px 0 0">Tap Take Photo or Upload from gallery. Photo lo, hum hisaab kar lenge, tum bas khao.</p>
           </div>
           <div style="display:flex; gap:8px; flex-wrap:wrap">
             <button id="cameraBtn" class="btn-primary text-xs" style="padding:10px 16px; border-radius:12px; cursor:pointer; display:inline-flex; align-items:center; gap:6px">Take Photo</button>
@@ -138,12 +142,12 @@
         <div class="table-scroll" style="overflow-x:auto; border-radius:14px; border:1px solid rgba(255,255,255,.1); background:rgba(0,0,0,.3)">
           <table style="width:100%; text-align:left; font-size:14px; border-collapse:collapse">
             <thead style="background:rgba(255,255,255,.05); font-size:12px; color:var(--muted)">
-              <tr><th style="padding:12px">Item</th><th style="padding:12px; width:110px">Category</th><th style="padding:12px; width:120px">Price</th><th style="padding:12px; width:48px; text-align:center">Action</th></tr>
+              <tr><th style="padding:12px">Item</th><th style="padding:12px; width:110px">Category</th><th style="padding:12px; width:120px">Price</th><th style="padding:12px; width:104px; text-align:center">Action</th></tr>
             </thead>
             <tbody id="itemsTableBody"></tbody>
           </table>
         </div>
-        <p id="emptyItemsNote" class="text-xs" style="color:var(--muted); margin:10px 0 0">No items yet. Add one below, scan a bill, or try the example.</p>
+        <p id="emptyItemsNote" class="text-xs" style="color:var(--muted); margin:10px 0 0">No items yet. Kuch add karo, khali bill se pet nahi bharta.</p>
         <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:12px">
           <button id="addItemBtn" class="btn-secondary" style="padding:9px 16px; border-radius:12px; font-size:12px; font-weight:700; color:#86efac">+ Add an item</button>
           <button id="loadExampleBtn" class="btn-secondary" style="padding:9px 16px; border-radius:12px; font-size:12px; font-weight:700">Try example items</button>
@@ -159,7 +163,7 @@
            from your UPI ID saved in My Account, or from a QR photo you
            add here. Nothing is charged inside the app - friends pay in
            their own payment app. -->
-      <div style="border-top:1px solid rgba(255,255,255,.08); padding-top:22px; display:grid; gap:12px">
+      <div id="getPaidSection" style="border-top:1px solid rgba(255,255,255,.08); padding-top:22px; display:grid; gap:12px; order:5">
         <label class="block text-sm font-bold">Get paid (skip if you want)</label>
         
         <div id="hostQrPreviewWrap" style="display:grid; gap:6px; justify-items:start">
@@ -176,7 +180,7 @@
         </div>
       </div>
 
-      <div class="sticky-action" style="border-top:1px solid rgba(255,255,255,.08); padding-top:12px">
+      <div class="sticky-action" style="border-top:1px solid rgba(255,255,255,.08); padding-top:12px; order:2">
         <div class="sticky-total"><span class="text-sm font-bold" style="color:var(--muted)">Total</span><strong id="stickyTotal" class="money">₹0.00</strong></div>
         <button id="saveBillBtn" class="btn-primary w-full" style="width:100%; padding:16px; border-radius:16px; font-size:16px">Make the bill link</button>
         <div id="shareBox" class="hidden" style="margin-top:16px; padding:16px; border-radius:16px; background:rgba(0,0,0,.5); border:1px solid rgba(34,197,94,.4)">
@@ -231,6 +235,20 @@
       </div>
     </div>
   </footer>
+
+  <!-- Photo choice sheet (28 Nov 2026): "Take photo" now asks HOW -
+       camera or gallery - instead of jumping straight to the camera.
+       Gallery = the normal file picker (accept image, no capture);
+       Camera = the live camera, with the native camera as fallback. -->
+  <div id="photoSheet" class="photo-sheet hidden" role="dialog" aria-label="Add a bill photo">
+    <div class="photo-sheet-box dark-card" style="padding:20px; display:grid; gap:10px">
+      <p class="text-base font-extrabold" style="margin:0">Add a bill photo</p>
+      <p class="text-xs" style="color:var(--muted); margin:0">Photo lo, hum hisaab kar lenge, tum bas khao.</p>
+      <button id="sheetTakePhoto" type="button" class="btn-primary" style="padding:14px; border-radius:14px; font-size:16px">Take photo</button>
+      <button id="sheetUploadPhoto" type="button" class="btn-secondary" style="padding:14px; border-radius:14px; font-size:16px; font-weight:700">Upload from gallery</button>
+      <button id="sheetCancel" type="button" class="btn-secondary" style="padding:12px; border-radius:14px; font-size:14px; font-weight:700">Cancel</button>
+    </div>
+  </div>
 
   <!-- Live camera modal: opened by "Take Photo". getUserMedia needs HTTPS
        (Netlify serves HTTPS) and the camera permission. -->
@@ -297,6 +315,9 @@
     // Guest mode starts EMPTY - no demo bill, no demo items, no ₹560 total.
     // The user adds their own items, or taps "Try example items".
     let items = [];
+    // Which item is being edited right now (null = none). The Edit button
+    // sets this; Save / Cancel / Delete clears it.
+    let editingIndex = null;
 
     onAuthStateChanged(auth, (user) => {
       if (!user && !isGuest) { window.location.href = 'login.html'; return; }
@@ -336,8 +357,8 @@
       modeItemBtn.setAttribute('aria-pressed', mode === 'itemized' ? 'true' : 'false');
       if (modeHint) {
         modeHint.textContent = mode === 'equal'
-          ? 'Split equally: everyone pays the same amount.'
-          : 'Pay for what you had: tick who had each item below. Each person pays only for what they had.';
+          ? 'Split equally: everyone pays the same amount. Bill split ho gaya, dosti abhi bhi safe hai.'
+          : 'Pay for what you had: tick who had each item below. Jisne khaya, usne bhara.';
       }
       [modeEqualBtn, modeItemBtn].forEach((b) => { b.style.padding = '14px'; b.style.borderRadius = '14px'; b.style.fontSize = '14px'; b.style.fontWeight = '700'; });
       renderItems();
@@ -494,6 +515,9 @@
     }
 
     function renderItems() {
+      // A deleted or replaced list can leave editingIndex pointing at
+      // nothing - clear it instead of editing the wrong row.
+      if (editingIndex !== null && (editingIndex < 0 || editingIndex >= items.length)) editingIndex = null;
       const tbody = document.getElementById('itemsTableBody');
       tbody.textContent = '';
       let total = 0;
@@ -501,41 +525,98 @@
         total += Number(item.price || 0);
         const tr = document.createElement('tr');
         tr.style.borderTop = '1px solid rgba(255,255,255,.06)';
+        // Plain text, not inputs: on a phone the old inline inputs looked
+        // like plain text, so nobody could see how to change a name or a
+        // price. Now each row shows the name + price, with a clear Edit
+        // button (change name and price, then Save) and a Delete button.
         const tdName = document.createElement('td'); tdName.style.padding = '10px 12px';
-        const nameInput = document.createElement('input');
-        nameInput.type = 'text'; nameInput.value = item.name; nameInput.maxLength = 60; nameInput.size = 6;
-        nameInput.style.cssText = 'width:100%; background:transparent; color:#e5e7eb; font-weight:600; font-size:16px; border:none; outline:none; padding:6px 8px; border-radius:8px';
-        nameInput.addEventListener('change', () => { items[index].name = nameInput.value.trim().slice(0, 60) || 'Item'; });
-        tdName.appendChild(nameInput);
-        const tdPrice = document.createElement('td'); tdPrice.style.padding = '10px 12px';
-        const priceInput = document.createElement('input');
-        priceInput.type = 'number'; priceInput.min = '1'; priceInput.max = '1000000'; priceInput.value = item.price; priceInput.size = 6;
-        priceInput.style.cssText = 'width:100%; max-width:96px; background:transparent; color:#86efac; font-weight:700; font-size:16px; border:none; outline:none; padding:6px 8px; border-radius:8px';
-        priceInput.addEventListener('change', () => {
-          const v = Number(priceInput.value);
-          if (!validAmount(v)) { showMsg(msgBox, 'Price must be between ₹1 and ₹10,00,000.'); priceInput.value = item.price; return; }
-          items[index].price = v; renderItems();
-        });
-        tdPrice.appendChild(priceInput);
+        const nameText = el('span', item.name);
+        nameText.style.cssText = 'color:#e5e7eb; font-weight:600; font-size:16px';
+        tdName.appendChild(nameText);
         const tdCat = document.createElement('td'); tdCat.style.padding = '10px 12px';
-        const catSel = document.createElement('select');
-        catSel.setAttribute('aria-label', 'Category');
-        catSel.style.cssText = 'background:rgba(0,0,0,.4); color:#e5e7eb; font-size:13px; border:1px solid rgba(255,255,255,.14); border-radius:8px; padding:6px';
-        CATEGORIES.forEach((c) => {
-          const o = document.createElement('option');
-          o.value = c; o.textContent = categoryLabel(c);
-          if ((item.category || 'food') === c) o.selected = true;
-          catSel.appendChild(o);
-        });
-        catSel.addEventListener('change', () => { items[index].category = catSel.value; });
-        tdCat.appendChild(catSel);
+        const catText = el('span', categoryLabel(item.category || 'food'));
+        catText.style.cssText = 'color:var(--muted); font-size:13px';
+        tdCat.appendChild(catText);
+        const tdPrice = document.createElement('td'); tdPrice.style.padding = '10px 12px';
+        const priceText = el('strong', formatINR(Number(item.price || 0)));
+        priceText.style.cssText = 'color:#86efac; font-weight:700; font-size:16px; white-space:nowrap';
+        tdPrice.appendChild(priceText);
         const tdAct = document.createElement('td'); tdAct.style.cssText = 'padding:10px 12px; text-align:center';
-        const del = el('button', '✕');
-        del.style.cssText = 'background:none; border:none; color:#f87171; font-weight:800; cursor:pointer; font-size:16px';
-        del.addEventListener('click', () => { items.splice(index, 1); renderItems(); });
-        tdAct.appendChild(del);
+        const actWrap = document.createElement('div');
+        actWrap.style.cssText = 'display:flex; flex-direction:column; gap:6px; align-items:center';
+        const editBtn = el('button', 'Edit');
+        editBtn.type = 'button';
+        editBtn.setAttribute('aria-label', 'Edit ' + item.name);
+        editBtn.style.cssText = 'background:rgba(255,255,255,.08); border:1px solid rgba(255,255,255,.15); color:#e5e7eb; font-weight:700; font-size:12px; padding:6px 12px; border-radius:10px; cursor:pointer';
+        editBtn.addEventListener('click', () => { editingIndex = index; renderItems(); });
+        const delBtn = el('button', 'Delete');
+        delBtn.type = 'button';
+        delBtn.setAttribute('aria-label', 'Delete ' + item.name);
+        delBtn.style.cssText = 'background:none; border:1px solid rgba(248,113,113,.4); color:#f87171; font-weight:700; font-size:12px; padding:6px 12px; border-radius:10px; cursor:pointer';
+        delBtn.addEventListener('click', () => {
+          if (editingIndex === index) editingIndex = null;
+          else if (editingIndex !== null && editingIndex > index) editingIndex -= 1;
+          items.splice(index, 1); renderItems();
+        });
+        actWrap.append(editBtn, delBtn);
+        tdAct.appendChild(actWrap);
         tr.append(tdName, tdCat, tdPrice, tdAct);
         tbody.appendChild(tr);
+        // Edit row: name + price + category, Save and Cancel. Saving
+        // re-renders, so the total, the per-person hint and the
+        // who-owes-whom preview all update at once.
+        if (editingIndex === index) {
+          const trEdit = document.createElement('tr');
+          const tdEdit = document.createElement('td');
+          tdEdit.colSpan = 4;
+          tdEdit.style.cssText = 'padding:4px 12px 14px; background:rgba(34,197,94,.05)';
+          const editWrap = document.createElement('div');
+          editWrap.style.cssText = 'display:grid; gap:8px';
+          const editName = document.createElement('input');
+          editName.type = 'text'; editName.value = item.name; editName.maxLength = 60;
+          editName.setAttribute('aria-label', 'Item name');
+          editName.className = 'field';
+          editName.style.cssText = 'width:100%; font-size:15px; padding:10px 12px';
+          const editPrice = document.createElement('input');
+          editPrice.type = 'number'; editPrice.min = '1'; editPrice.max = '1000000'; editPrice.value = item.price;
+          editPrice.setAttribute('aria-label', 'Item price in rupees');
+          editPrice.className = 'field';
+          editPrice.style.cssText = 'width:100%; font-size:15px; padding:10px 12px';
+          const editCat = document.createElement('select');
+          editCat.setAttribute('aria-label', 'Category');
+          editCat.className = 'field';
+          CATEGORIES.forEach((c) => {
+            const o = document.createElement('option');
+            o.value = c; o.textContent = categoryLabel(c);
+            if ((item.category || 'food') === c) o.selected = true;
+            editCat.appendChild(o);
+          });
+          const editBtns = document.createElement('div');
+          editBtns.style.cssText = 'display:flex; gap:8px';
+          const saveBtn = el('button', 'Save');
+          saveBtn.type = 'button';
+          saveBtn.className = 'btn-primary';
+          saveBtn.style.cssText = 'flex:1; padding:11px; border-radius:12px; font-size:14px';
+          saveBtn.addEventListener('click', () => {
+            const v = Number(editPrice.value);
+            if (!validAmount(v)) { showMsg(msgBox, 'Price must be between ₹1 and ₹10,00,000.'); return; }
+            items[index].name = editName.value.trim().slice(0, 60) || 'Item';
+            items[index].price = v;
+            items[index].category = editCat.value;
+            editingIndex = null;
+            renderItems();
+          });
+          const cancelBtn = el('button', 'Cancel');
+          cancelBtn.type = 'button';
+          cancelBtn.className = 'btn-secondary';
+          cancelBtn.style.cssText = 'flex:1; padding:11px; border-radius:12px; font-size:14px; font-weight:700';
+          cancelBtn.addEventListener('click', () => { editingIndex = null; renderItems(); });
+          editBtns.append(saveBtn, cancelBtn);
+          editWrap.append(editName, editPrice, editCat, editBtns);
+          tdEdit.appendChild(editWrap);
+          trEdit.appendChild(tdEdit);
+          tbody.appendChild(trEdit);
+        }
         // Pay for what you had: a "Who ate this?" picker under each item.
         // No picker ever existed on this page before - claimedBy was never
         // set anywhere, so itemized always fell back to "everyone" and
@@ -607,7 +688,7 @@
         const { transfers } = computeSettlement(draft);
         preview.classList.remove('hidden');
         if (!transfers.length) {
-          previewList.appendChild(el('p', 'All settled. Nobody owes anyone.', 'text-sm'));
+          previewList.appendChild(el('p', 'All settled. Nobody owes anyone. Dosti safe!', 'text-sm'));
         } else {
           transfers.forEach((t) => {
             const row = document.createElement('div');
@@ -636,7 +717,7 @@
         { name: 'Fresh Lime Soda', price: 90, category: 'food' }
       ];
       renderItems();
-      showMsg(msgBox, 'Example items added. Change them if you want, then make your bill link.', 'ok');
+      showMsg(msgBox, 'Example items added. Ab inko apne hisaab se badlo, phir bill banao.', 'ok');
     });
 
     // ---- Split by photo: read items off a receipt photo ----
@@ -962,7 +1043,7 @@
           items = geminiItems.slice(0, 100);
           renderItems();
           ocrReaderStatus('Bill read. Check the items below.');
-          showMsg(msgBox, `${geminiItems.length} item(s) read from the receipt. Check them, then create your bill.`, 'ok');
+          showMsg(msgBox, `${geminiItems.length} item(s) read from the receipt. Check kar lo, phir bill banao.`, 'ok');
           return;
         }
         // Gemini did not read it (no key on a preview, or a limit/error).
@@ -1016,7 +1097,7 @@
         if (detected.length) {
           items = detected.slice(0, 100);
           renderItems();
-          showMsg(msgBox, `${detected.length} item(s) read from the receipt. Check them, then create your bill.`, 'ok');
+          showMsg(msgBox, `${detected.length} item(s) read from the receipt. Check kar lo, phir bill banao.`, 'ok');
         } else {
           showMsg(msgBox, 'No items found on the receipt. Try a clearer photo, or add items by hand.', 'info');
         }
@@ -1073,7 +1154,26 @@
       cameraModal.classList.add('hidden');
       cameraModal.style.display = 'none';
     }
-    document.getElementById('cameraBtn').addEventListener('click', async () => {
+    // Photo sheet wiring (28 Nov 2026): every "Take photo" button opens
+    // the choice sheet first - camera or gallery. The sheet's "Take
+    // photo" choice runs the live camera flow below; "Upload from
+    // gallery" opens the normal file picker (receiptUploader, no
+    // capture attribute, so Android shows the gallery, not the camera).
+    function openPhotoSheet() {
+      const sheet = document.getElementById('photoSheet');
+      if (sheet) sheet.classList.remove('hidden');
+    }
+    function closePhotoSheet() {
+      const sheet = document.getElementById('photoSheet');
+      if (sheet) sheet.classList.add('hidden');
+    }
+    document.getElementById('topPhotoBtn').addEventListener('click', () => { hideMsg(msgBox); openPhotoSheet(); });
+    document.getElementById('cameraBtn').addEventListener('click', () => { hideMsg(msgBox); openPhotoSheet(); });
+    document.getElementById('sheetCancel').addEventListener('click', closePhotoSheet);
+    document.getElementById('photoSheet').addEventListener('click', (e) => { if (e.target.id === 'photoSheet') closePhotoSheet(); });
+    document.getElementById('sheetUploadPhoto').addEventListener('click', () => { closePhotoSheet(); document.getElementById('receiptUploader').click(); });
+    document.getElementById('sheetTakePhoto').addEventListener('click', async () => { closePhotoSheet(); await openCameraFlow(); });
+    async function openCameraFlow() {
       hideMsg(msgBox);
       if (!window.isSecureContext) {
         showMsg(msgBox, 'The camera needs a safe page. Use “Choose Photo” instead.');
@@ -1097,7 +1197,7 @@
         showMsg(msgBox, 'The live camera did not open. Opening the camera instead…', 'info');
         openNativeCamera();
       }
-    });
+    }
     document.getElementById('closeCameraBtn').addEventListener('click', stopCamera);
     document.getElementById('capturePhotoBtn').addEventListener('click', async () => {
       if (!cameraVideo.videoWidth) { showMsg(msgBox, 'The camera is still starting. Wait a second and tap Capture again.'); return; }
@@ -1128,7 +1228,7 @@
         const shareUrl = `${window.location.origin}${window.location.pathname.replace('host.html', '')}bill.html?billId=${id}`;
         document.getElementById('billShareUrl').value = shareUrl;
         document.getElementById('shareBox').classList.remove('hidden');
-        showMsg(msgBox, 'Saved on this phone only. Share the link - your friends can see it without signing in.', 'ok');
+        showMsg(msgBox, 'Saved on this phone only. Share the link - your friends can see it without signing in. Guest ho to kya hua, bill to banta hai.', 'ok');
         return;
       }
 
@@ -1139,7 +1239,7 @@
         const shareUrl = `${window.location.origin}${window.location.pathname.replace('host.html', '')}bill.html?billId=${currentBillId}`;
         document.getElementById('billShareUrl').value = shareUrl;
         document.getElementById('shareBox').classList.remove('hidden');
-        showMsg(msgBox, 'Bill saved! Share the link - your friends can see it without signing in.', 'ok');
+        showMsg(msgBox, 'Bill saved! Share the link - ab hisaab clear hai, dosti safe hai.', 'ok');
       } catch (err) {
         console.error('[BillBaato save]', err);
         // Cloud save failed - on Krishna's project the Firestore rules in

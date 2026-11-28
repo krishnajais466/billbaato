@@ -243,11 +243,94 @@ export const HOST_PAY_KEY = 'billbaato_host_pay_v1';
 export function loadHostPay() {
   try {
     const p = JSON.parse(localStorage.getItem(HOST_PAY_KEY) || '{}');
-    return { upi: String(p.upi || '').trim(), qr: p.qr || '' };
-  } catch { return { upi: '', qr: '' }; }
+    return { upi: String(p.upi || '').trim(), qr: p.qr || '', phone: String(p.phone || '').trim(), payLink: String(p.payLink || '').trim() };
+  } catch { return { upi: '', qr: '', phone: '', payLink: '' }; }
 }
 export function saveHostPay(pay) {
-  try { localStorage.setItem(HOST_PAY_KEY, JSON.stringify({ upi: String(pay.upi || '').trim(), qr: pay.qr || '' })); } catch { /* storage full - the bill still saves */ }
+  try {
+    // Merge with what is already saved: a UPI save must not wipe the
+    // phone number or the extracted payment link, and vice versa.
+    const cur = loadHostPay();
+    const next = {
+      upi: pay.upi !== undefined ? String(pay.upi || '').trim() : cur.upi,
+      qr: pay.qr !== undefined ? (pay.qr || '') : cur.qr,
+      phone: pay.phone !== undefined ? String(pay.phone || '').trim() : cur.phone,
+      payLink: pay.payLink !== undefined ? String(pay.payLink || '').trim() : cur.payLink
+    };
+    localStorage.setItem(HOST_PAY_KEY, JSON.stringify(next));
+  } catch { /* storage full - the bill still saves */ }
+}
+/** Indian mobile: exactly 10 digits, starting 6-9. Accepts +91 / spaces.
+    Returns the 10 digits, or '' when it is not a valid Indian mobile. */
+export function validIndianMobile(raw) {
+  const d = String(raw || '').replace(/\D/g, '');
+  const ten = (d.length === 12 && d.startsWith('91')) ? d.slice(2) : d;
+  return /^[6-9]\d{9}$/.test(ten) ? ten : '';
+}
+/** A QR code from a UPI app holds a payment link inside it, usually
+    upi://pay?pa=name@bank (some hold an https link that carries pa=).
+    Return that link, or '' when the text is not a payment link. */
+export function extractPaymentLink(text) {
+  const t = String(text || '').trim();
+  if (!t) return '';
+  if (/^upi:\/\/pay/i.test(t)) return t;
+  if (/^https?:\/\//i.test(t)) {
+    try { const u = new URL(t); if (u.searchParams.get('pa')) return t; } catch { /* not a URL */ }
+  }
+  return '';
+}
+/** Put the guest's amount into a saved payment link. Keeps pa/pn/cu,
+    sets am (and a plain note). Returns '' when the link is not usable. */
+export function payLinkWithAmount(link, amount, payeeName) {
+  const base = extractPaymentLink(link);
+  if (!base) return '';
+  try {
+    const u = new URL(base);
+    const am = (Math.round(Number(amount || 0) * 100) / 100).toFixed(2);
+    u.searchParams.set('am', am);
+    u.searchParams.set('cu', 'INR');
+    if (payeeName) u.searchParams.set('pn', payeeName);
+    if (!u.searchParams.get('tn')) u.searchParams.set('tn', 'BillBaato bill');
+    return u.toString();
+  } catch { return ''; }
+}
+/** Read the text out of a QR code photo (data URL, blob URL or File).
+    Uses the small jsQR reader (jsDelivr, about 40 KB), loaded only when
+    needed. Returns the text inside the QR code, or '' when no QR code
+    could be read (blurry photo, not a QR code, reader blocked). */
+export async function decodeQrText(imageSrc) {
+  try {
+    if (typeof window === 'undefined' || typeof document === 'undefined') return '';
+    if (!window.jsQR) {
+      await new Promise((resolve, reject) => {
+        const s = document.createElement('script');
+        s.src = 'https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js';
+        s.onload = resolve;
+        s.onerror = reject;
+        document.head.appendChild(s);
+      });
+    }
+    if (!window.jsQR) return '';
+    const src = (imageSrc && typeof imageSrc === 'object' && imageSrc instanceof Blob)
+      ? URL.createObjectURL(imageSrc) : String(imageSrc || '');
+    if (!src) return '';
+    const img = await new Promise((res, rej) => {
+      const i = new Image();
+      i.onload = () => res(i);
+      i.onerror = rej;
+      i.src = src;
+    });
+    const max = 1000;
+    const scale = Math.min(1, max / Math.max(img.naturalWidth || 1, img.naturalHeight || 1));
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.max(1, Math.round(img.naturalWidth * scale));
+    canvas.height = Math.max(1, Math.round(img.naturalHeight * scale));
+    const ctx = canvas.getContext('2d', { willReadFrequently: true });
+    ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+    const data = ctx.getImageData(0, 0, canvas.width, canvas.height);
+    const out = window.jsQR(data.data, data.width, data.height);
+    return out && out.data ? String(out.data) : '';
+  } catch { return ''; }
 }
 export function qrCodeImageUrl(upiId, payeeName) {
   if (!validUpiId(upiId)) return '';
@@ -344,6 +427,21 @@ export function computeSettlement(bill) {
   const names = people.map((p) => p.name);
   const shares = {};
   names.forEach((n) => { shares[n] = 0; });
+  // Unequal split: the host set one amount per person. Use those amounts
+  // when they add up to the bill total; otherwise fall back to item math.
+  if (bill.customShares && typeof bill.customShares === 'object') {
+    let sum = 0;
+    names.forEach((n) => { shares[n] = Number(bill.customShares[n] || 0); sum += shares[n]; });
+    if (Math.abs(sum - Number(bill.totalAmount || 0)) < 0.02) {
+      const balances = {};
+      names.forEach((n) => {
+        const paid = Number((people.find((p) => p.name === n) || {}).paid || 0);
+        balances[n] = Math.round((paid - (shares[n] || 0)) * 100) / 100;
+      });
+      return { shares, balances, transfers: matchTransfers(names, balances) };
+    }
+    names.forEach((n) => { shares[n] = 0; });
+  }
   (bill.items || []).forEach((it) => {
     const claim = (it.claimedBy && it.claimedBy.length) ? it.claimedBy : names;
     const per = Number(it.price || 0) / Math.max(1, claim.length);
@@ -354,6 +452,11 @@ export function computeSettlement(bill) {
     const paid = Number((people.find((p) => p.name === n) || {}).paid || 0);
     balances[n] = Math.round((paid - (shares[n] || 0)) * 100) / 100;
   });
+  return { shares, balances, transfers: matchTransfers(names, balances) };
+}
+
+/** Greedy match: biggest debtor pays biggest creditor first. */
+function matchTransfers(names, balances) {
   const debtors = names.filter((n) => balances[n] < -0.009)
     .map((n) => ({ name: n, amt: -balances[n] })).sort((a, b) => b.amt - a.amt);
   const creditors = names.filter((n) => balances[n] > 0.009)
@@ -367,7 +470,7 @@ export function computeSettlement(bill) {
     if (debtors[i].amt < 0.01) i++;
     if (creditors[j].amt < 0.01) j++;
   }
-  return { shares, balances, transfers };
+  return transfers;
 }
 
 export function transferKey(t) { return `${t.from}>${t.to}`; }
@@ -454,4 +557,182 @@ export function demoBill() {
     totalAmount: 900, peopleCount: 3,
     createdAt: new Date().toISOString(), settlements: {}
   };
+}
+
+/* ---------- Account extras in Firebase (phone, UPI, QR, payment link) ----------
+   The phone number, UPI ID, uploaded QR photo and the payment link read
+   from that QR code live in the user's Firebase record:
+   users/{uid} = { phoneNumber, upiId, qrPhoto, payLink, updatedAt }.
+   That way they stay saved when the user logs in on another phone.
+   The same values are ALSO kept on this phone (loadHostPay) so the
+   pages work offline; the local copy is the fallback, Firebase is
+   the real record. Every write is best-effort and never blocks the page. */
+export async function saveAccountExtras(uid, fields) {
+  if (!uid || !fields) return false;
+  try {
+    const { db, doc, setDoc, serverTimestamp } = await import('./firebase-config.js');
+    await setDoc(doc(db, 'users', uid), { ...fields, updatedAt: serverTimestamp() }, { merge: true });
+    return true;
+  } catch { return false; }
+}
+export async function loadAccountExtras(uid) {
+  if (!uid) return null;
+  try {
+    const { db, doc, getDoc } = await import('./firebase-config.js');
+    const snap = await getDoc(doc(db, 'users', uid));
+    return snap.exists() ? snap.data() : null;
+  } catch { return null; }
+}
+
+/* ---------- Site stats in Firebase (visits, scans, announcements) ----------
+   One small document per counter, updated best-effort, never blocking.
+   siteStats/visits = { total, days: { '2026-11-28': 3 }, pages: { index: 2 } }
+   siteStats/scans  = { ok, failed }  (receipt scans that worked vs failed)
+   siteStats/announcement = { text, on }  (admin message shown on Home) */
+export async function recordVisit(page) {
+  try {
+    if (typeof sessionStorage !== 'undefined' && sessionStorage.getItem('bb_visit_' + page)) return;
+    const { db, doc, setDoc, increment, serverTimestamp } = await import('./firebase-config.js');
+    const day = new Date().toISOString().slice(0, 10);
+    await setDoc(doc(db, 'siteStats', 'visits'), {
+      total: increment(1),
+      [`days.${day}`]: increment(1),
+      [`pages.${page}`]: increment(1),
+      updatedAt: serverTimestamp()
+    }, { merge: true });
+    try { sessionStorage.setItem('bb_visit_' + page, '1'); } catch { /* ignore */ }
+  } catch { /* offline / rules - counted again next visit */ }
+}
+export async function recordScan(ok) {
+  try {
+    const { db, doc, setDoc, increment, serverTimestamp } = await import('./firebase-config.js');
+    await setDoc(doc(db, 'siteStats', 'scans'), {
+      [ok ? 'ok' : 'failed']: increment(1),
+      updatedAt: serverTimestamp()
+    }, { merge: true });
+  } catch { /* offline - the scan itself still worked */ }
+}
+export async function loadSiteDoc(name) {
+  try {
+    const { db, doc, getDoc } = await import('./firebase-config.js');
+    const snap = await getDoc(doc(db, 'siteStats', name));
+    return snap.exists() ? snap.data() : null;
+  } catch { return null; }
+}
+export async function saveAnnouncement(text, on) {
+  try {
+    const { db, doc, setDoc, serverTimestamp } = await import('./firebase-config.js');
+    await setDoc(doc(db, 'siteStats', 'announcement'), { text: String(text || '').slice(0, 200), on: !!on, updatedAt: serverTimestamp() }, { merge: true });
+    return true;
+  } catch { return false; }
+}
+/** Is this email blocked by the admin? Blocked emails live in
+    Firebase: blocked/{lowercase-email} = { email, blockedAt }. */
+export async function isEmailBlocked(email) {
+  const e = String(email || '').trim().toLowerCase();
+  if (!e) return false;
+  try {
+    const { db, doc, getDoc } = await import('./firebase-config.js');
+    const snap = await getDoc(doc(db, 'blocked', e));
+    return snap.exists();
+  } catch { return false; }
+}
+
+/* ---------- Blocked emails (admin only) ----------
+   Blocked emails live in Firestore collection `blocked`, one document
+   per email, document id = the lowercase email. login.html refuses
+   them with "Not allowed". */
+export async function listBlockedEmails() {
+  try {
+    const { db, collection, getDocs } = await import('./firebase-config.js');
+    const snap = await getDocs(collection(db, 'blocked'));
+    return snap.docs.map((d) => d.id).sort();
+  } catch { return null; }
+}
+export async function blockEmail(email) {
+  const e = String(email || '').trim().toLowerCase();
+  if (!e || !e.includes('@')) return false;
+  try {
+    const { db, doc, setDoc, serverTimestamp } = await import('./firebase-config.js');
+    await setDoc(doc(db, 'blocked', e), { email: e, blockedAt: serverTimestamp() });
+    return true;
+  } catch { return false; }
+}
+export async function unblockEmail(email) {
+  const e = String(email || '').trim().toLowerCase();
+  if (!e) return false;
+  try {
+    const { db, doc, deleteDoc } = await import('./firebase-config.js');
+    await deleteDoc(doc(db, 'blocked', e));
+    return true;
+  } catch { return false; }
+}
+
+/* ---------- Offline mode: bills that could not upload yet ----------
+   When a bill is saved but the internet (or Firebase) fails, it is
+   marked pendingSync on this phone. syncPendingBills() retries the
+   upload whenever the app opens or the internet comes back. */
+const PENDING_KEY = 'billbaato_pending_sync_v1';
+export function markPendingBill(id) {
+  try {
+    const list = JSON.parse(localStorage.getItem(PENDING_KEY) || '[]');
+    if (!list.includes(id)) list.push(id);
+    localStorage.setItem(PENDING_KEY, JSON.stringify(list.slice(0, 50)));
+  } catch { /* ignore */ }
+}
+export function clearPendingBill(id) {
+  try {
+    const list = JSON.parse(localStorage.getItem(PENDING_KEY) || '[]');
+    localStorage.setItem(PENDING_KEY, JSON.stringify(list.filter((x) => x !== id)));
+  } catch { /* ignore */ }
+}
+export async function syncPendingBills(user) {
+  if (!user || !user.uid) return 0;
+  let done = 0;
+  try {
+    const list = JSON.parse(localStorage.getItem(PENDING_KEY) || '[]');
+    if (!list.length) return 0;
+    const { db, doc, setDoc, serverTimestamp } = await import('./firebase-config.js');
+    for (const id of list) {
+      const bill = getLocalBill(id);
+      if (!bill) { clearPendingBill(id); continue; }
+      try {
+        await setDoc(doc(db, 'bills', id), { ...bill, updatedAt: serverTimestamp() });
+        clearPendingBill(id);
+        done++;
+      } catch { /* still offline - try again later */ }
+    }
+  } catch { /* ignore */ }
+  return done;
+}
+
+/* ---------- Favourites: star regular groups and people ----------
+   Starred groups and people show first everywhere. Saved on this phone. */
+const FAV_KEY = 'billbaato_favs_v1';
+export function loadFavs() {
+  try {
+    const v = JSON.parse(localStorage.getItem(FAV_KEY) || '{}');
+    return { groups: Array.isArray(v.groups) ? v.groups : [], people: Array.isArray(v.people) ? v.people : [] };
+  } catch { return { groups: [], people: [] }; }
+}
+export function toggleFav(kind, id) {
+  const favs = loadFavs();
+  const list = favs[kind] || [];
+  const i = list.indexOf(id);
+  if (i >= 0) list.splice(i, 1); else list.push(id);
+  favs[kind] = list;
+  try { localStorage.setItem(FAV_KEY, JSON.stringify(favs)); } catch { /* ignore */ }
+  return list.includes(id);
+}
+export function isFav(kind, id) { return loadFavs()[kind].includes(id); }
+
+/* ---------- Export: all bills as a CSV sheet ---------- */
+export function billsToCsv(bills) {
+  const head = ['Bill ID', 'Host', 'Date', 'Total', 'Items', 'People', 'Mode', 'Settled'];
+  const rows = (bills || []).map((b) => {
+    const settled = (computeSettlement(b).transfers || []).every((t) => isSettled(b.id, t) || (b.settlements || {})[transferKey(t)]);
+    const cells = [b.id || '', b.hostName || '', (b.createdAt || '').slice(0, 10), Number(b.totalAmount || 0).toFixed(2), (b.items || []).length, (b.people || []).map((p) => p.name).join('; '), b.mode || '', settled ? 'Yes' : 'No'];
+    return cells.map((c) => '"' + String(c).replace(/"/g, '""') + '"').join(',');
+  });
+  return [head.join(','), ...rows].join('\n');
 }

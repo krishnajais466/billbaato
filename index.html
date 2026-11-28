@@ -8,7 +8,10 @@
   <meta name="description" content="BillBaato splits bills with friends. Add items or scan a receipt, split equally or by what each person had, and see who owes whom.">
   <link rel="icon" type="image/svg+xml" href="favicon.svg">
   <link rel="stylesheet" href="style.css">
-  <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Inter:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+  <script defer src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
 </head>
 <body>
   <script>
@@ -22,13 +25,15 @@
   <nav class="topnav rise" aria-label="Main navigation"><a href="index.html" class="nav-brand"><span class="nav-brand-mark">₹</span> BillBaato</a> <div class="nav-links" id="navLinks"><a href="index.html" class="active">Home</a> <a href="host.html">Host a Bill</a> <a href="groups.html">Groups</a> <a href="history.html">History</a> <a href="summary.html">This Month</a> <a href="account.html">My Account</a> <a href="login.html" class="nav-signin" id="navSignInLink">Sign in</a><button type="button" class="nav-signout" id="navSignOutLink" hidden>Sign out</button></div> <button id="themeToggle" type="button">Dark mode</button> <button id="navToggle" class="nav-toggle" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="mobileMenu"><span></span><span></span><span></span></button></nav>
 <div class="mobile-menu" id="mobileMenu"><a href="index.html" class="active">Home</a><a href="host.html">Host a Bill</a><a href="groups.html">Groups</a><a href="history.html">History</a><a href="summary.html">This Month</a><a href="account.html">My Account</a><a href="login.html" class="mobile-signin" id="mobileSignInLink">Sign in</a><button type="button" class="mobile-signout" id="navSignOut" hidden>Sign out</button></div>
 <script src="nav.js"></script>
-<script src="protect.js"></script>
 <script src="cursor.js"></script>
 <script src="skeleton.js"></script>
 <script src="scroll-reveal.js" defer></script>
 <script type="module" src="nav-auth.js"></script>
 
   <main class="relative z-10 page-wrap" style="max-width:1080px; margin:0 auto; padding:16px; display:grid; gap:20px">
+    <div id="announceBanner" class="dark-card hidden" style="padding:14px 18px; border:1px solid var(--green); text-align:center">
+      <strong class="text-sm" id="announceText"></strong>
+    </div>
 
         <!-- HERO -->
     <section class="first-screen simple-hero" style="text-align:center; display:grid; gap:14px; justify-items:center; padding:8px 8px 0">
@@ -36,9 +41,9 @@
       <div class="rise rise-1">
         <span class="eyebrow">BillBaato - Split bills with friends</span>
         <h1 class="hero-title" style="margin:0; font-size:30px">Split the bill.<br>Keep the friendship.</h1>
-        <p style="font-size:16px; line-height:1.5; color:var(--muted); margin:8px auto 0; max-width:480px">One person pays. BillBaato says who owes whom. Bill split ho gaya, dosti abhi bhi safe hai.</p>
+        <p style="font-size:16px; line-height:1.5; color:var(--muted); margin:8px auto 0; max-width:480px">One person pays. BillBaato says who owes whom.</p>
         <div class="hero-cta" style="display:grid; gap:8px; justify-items:center; margin-top:14px">
-          <a href="login.html" class="btn-primary big-action" style="text-decoration:none">Make a bill</a>
+          <a href="host.html" class="btn-primary big-action" style="text-decoration:none">Make a bill</a>
           <a href="bill.html?billId=demo" class="big-action-secondary">See a demo bill</a>
         </div>
       </div>
@@ -100,8 +105,14 @@
         <div class="dark-card simple-step rise rise-2"><span style="font-size:24px; font-weight:800; color:var(--gold)">1</span><b>Photo</b><span>Photo lo, hum hisaab kar lenge</span></div>
         <div class="dark-card simple-step rise rise-3"><span style="font-size:24px; font-weight:800; color:var(--gold)">2</span><b>Add</b><span>Add items and people</span></div>
         <div class="dark-card simple-step rise rise-4"><span style="font-size:24px; font-weight:800; color:var(--gold)">3</span><b>Split</b><span>Equal, or what each had</span></div>
-        <div class="dark-card simple-step rise rise-5"><span style="font-size:24px; font-weight:800; color:var(--gold)">4</span><b>Share</b><span>Send the link. Done. Paise aane ka wait karo.</span></div>
+        <div class="dark-card simple-step rise rise-5"><span style="font-size:24px; font-weight:800; color:var(--gold)">4</span><b>Share</b><span>Send the link. Done.</span></div>
       </div>
+    </section>
+
+    <!-- RECENT BILLS -->
+    <section id="recentBillsSection" class="hidden" style="display:grid; gap:12px">
+      <h2 class="text-2xl font-extrabold rise rise-2" style="margin:0">Recent bills</h2>
+      <div id="recentBillsList" style="display:grid; gap:12px"></div>
     </section>
 
         <!-- FEATURES -->
@@ -111,7 +122,7 @@
         <div class="dark-card card-mint rise rise-2" style="padding:24px; display:grid; gap:10px; align-content:start">
           <span class="feature-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-2.5h6L17 8h3v11H4z"/><circle cx="12" cy="13" r="3.2"/></svg></span>
           <h3 style="margin:0">Split by photo</h3>
-          <p class="text-sm" style="color:var(--muted); margin:0; line-height:1.6">Photo of the bill. Items fill in on their own, tum bas khao.</p>
+          <p class="text-sm" style="color:var(--muted); margin:0; line-height:1.6">Photo of the bill. Items fill in on their own.</p>
         </div>
         <div class="dark-card card-blue rise rise-3" style="padding:24px; display:grid; gap:10px; align-content:start">
           <span class="feature-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 14a4 4 0 0 0 6 .4l3-3a4 4 0 0 0-5.6-5.6L12 7.2"/><path d="M14 10a4 4 0 0 0-6-.4l-3 3a4 4 0 0 0 5.6 5.6L12 16.8"/></svg></span>
@@ -181,7 +192,7 @@
       </div>
       <div class="footer-bottom">
         <span>&copy; 2026 BillBaato. All rights reserved.</span>
-        <span><a href="privacy.html">Privacy Policy</a> &nbsp;&middot;&nbsp; <a href="terms.html">Terms and Conditions</a></span>
+        <span><a href="privacy.html">Privacy Policy</a> &nbsp;&middot;&nbsp; <a href="terms.html">Terms and Conditions</a> &nbsp;&middot;&nbsp; <a href="admin.html" style="font-size:11px; opacity:.6">Admin</a></span>
       </div>
     </div>
   </footer>
@@ -291,6 +302,58 @@
             btn.setAttribute('aria-expanded', 'true');
           }
         });
+      });
+    })();
+  </script>
+  <script type="module">
+    import { loadBills, formatINR, loadSiteDoc, el } from './app-core.js';
+    // Announcement from admin (siteStats/announcement), shown only when on.
+    loadSiteDoc('announcement').then((a) => {
+      if (a && a.on && String(a.text || '').trim()) {
+        document.getElementById('announceText').textContent = String(a.text).trim();
+        document.getElementById('announceBanner').classList.remove('hidden');
+      }
+    }).catch(() => { /* offline - no banner */ });
+    // Recent bills: the last 3 bills on this phone, one tap to open.
+    (function renderRecentBills() {
+      const bills = loadBills().slice().sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0)).slice(0, 3);
+      if (!bills.length) return;
+      const section = document.getElementById('recentBillsSection');
+      const list = document.getElementById('recentBillsList');
+      section.classList.remove('hidden');
+      bills.forEach((b) => {
+        const card = document.createElement('div');
+        card.className = 'dark-card row-in';
+        card.style.cssText = 'padding:18px 20px; display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap';
+        const left = document.createElement('div');
+        left.style.cssText = 'display:grid; gap:2px';
+        left.appendChild(el('strong', `Bill by ${b.hostName || 'Host'}`));
+        const meta = el('span', `${(b.items || []).length} item(s) · ${(b.people || []).map((p) => p.name).join(', ') || (b.peopleCount || '') + ' people'}`, 'text-xs');
+        meta.style.color = 'var(--muted)';
+        left.appendChild(meta);
+        const total = el('strong', formatINR(b.totalAmount || 0));
+        total.style.color = '#86efac';
+        total.style.fontSize = '18px';
+        const actions = document.createElement('div');
+        actions.style.cssText = 'display:flex; gap:8px; flex-wrap:wrap; align-items:center';
+        actions.appendChild(total);
+        const open = document.createElement('a');
+        open.href = `bill.html?billId=${encodeURIComponent(b.id)}`;
+        open.textContent = 'Open';
+        open.className = 'btn-primary';
+        open.style.cssText = 'padding:9px 16px; border-radius:12px; font-size:13px; text-decoration:none';
+        const again = document.createElement('button');
+        again.type = 'button';
+        again.textContent = 'Split again';
+        again.className = 'btn-secondary';
+        again.style.cssText = 'padding:9px 16px; border-radius:12px; font-size:13px; font-weight:700';
+        again.addEventListener('click', () => {
+          try { sessionStorage.setItem('bb_split_again', JSON.stringify(b)); } catch (e) { /* ignore */ }
+          window.location.href = 'host.html';
+        });
+        actions.append(open, again);
+        card.append(left, actions);
+        list.appendChild(card);
       });
     })();
   </script>

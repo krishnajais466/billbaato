@@ -8,7 +8,10 @@
   <meta name="description" content="Settle up on BillBaato. See who owes whom and mark payments as paid.">
   <link rel="icon" type="image/svg+xml" href="favicon.svg">
   <link rel="stylesheet" href="style.css">
-  <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Inter:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+  <script defer src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
 </head>
 <body>
   <script>
@@ -21,7 +24,6 @@
   <nav class="topnav rise" aria-label="Main navigation"><a href="index.html" class="nav-brand"><span class="nav-brand-mark">₹</span> BillBaato</a> <div class="nav-links" id="navLinks"><a href="index.html">Home</a> <a href="host.html">Host a Bill</a> <a href="groups.html">Groups</a> <a href="history.html">History</a> <a href="summary.html">This Month</a> <a href="account.html">My Account</a> <a href="login.html" class="nav-signin" id="navSignInLink">Sign in</a><button type="button" class="nav-signout" id="navSignOutLink" hidden>Sign out</button></div> <button id="themeToggle" type="button">Dark mode</button> <button id="navToggle" class="nav-toggle" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="mobileMenu"><span></span><span></span><span></span></button></nav>
 <div class="mobile-menu" id="mobileMenu"><a href="index.html">Home</a><a href="host.html">Host a Bill</a><a href="groups.html">Groups</a><a href="history.html">History</a><a href="summary.html">This Month</a><a href="account.html">My Account</a><a href="login.html" class="mobile-signin" id="mobileSignInLink">Sign in</a><button type="button" class="mobile-signout" id="navSignOut" hidden>Sign out</button></div>
 <script src="nav.js"></script>
-<script src="protect.js"></script>
 <script src="cursor.js"></script>
 <script src="skeleton.js"></script>
 
@@ -42,7 +44,7 @@
     </header>
 
     <div id="settleMsg" class="msg msg-error hidden" role="alert"></div>
-    <p class="text-sm rise rise-1" style="color:var(--muted); margin:0; line-height:1.6">Pay, then tap Mark as paid. Paise de do, tension khatam.</p>
+    <p class="text-sm rise rise-1" style="color:var(--muted); margin:0; line-height:1.6">Pay, then tap Mark as paid.</p>
 
     <!-- Pay by QR code - the host's QR code preview. The QR photo
          saved with the bill is shown when there is one, otherwise the
@@ -51,6 +53,8 @@
       <h2 class="text-base font-extrabold" style="margin:0; justify-self:start">Pay by QR code</h2>
       <img id="settleQrImg" alt="Host's payment QR code" style="width:180px; height:180px; object-fit:contain; border-radius:12px; background:#fff; padding:8px">
       <p class="text-xs" style="color:var(--muted); margin:0">Scan with any payment app to pay the host.</p>
+      <a id="settlePayBillBtn" class="btn-primary big-action hidden" style="text-decoration:none; text-align:center; justify-self:stretch">Pay the bill</a>
+      <a id="settleDownloadQrBtn" class="btn-secondary" style="padding:10px 18px; border-radius:12px; font-size:13px; font-weight:700; text-decoration:none" download="billbaato-qr.png">Download QR code</a>
     </div>
     <p id="settleQrNone" class="text-xs hidden" style="color:var(--muted); margin:0">No QR code yet. <a href="account.html" style="color:var(--green); font-weight:700">Add your UPI ID in My Account</a> to show your QR code here.</p>
 
@@ -115,17 +119,35 @@
       const none = document.getElementById('settleQrNone');
       const upi = String(billData.hostUpi || '').trim();
       const qr = billData.hostQr || '';
-      if (qr) {
-        document.getElementById('settleQrImg').src = qr;
-        card.classList.remove('hidden');
-        none.classList.add('hidden');
-      } else if (validUpiId(upi)) {
-        document.getElementById('settleQrImg').src = qrCodeImageUrl(upi, billData.hostName);
+      const qrSrc = qr || (validUpiId(upi) ? qrCodeImageUrl(upi, billData.hostName) : '');
+      if (qrSrc) {
+        document.getElementById('settleQrImg').src = qrSrc;
+        document.getElementById('settleDownloadQrBtn').href = qrSrc;
         card.classList.remove('hidden');
         none.classList.add('hidden');
       } else {
         card.classList.add('hidden');
         none.classList.remove('hidden');
+      }
+      // One big "Pay the bill" button: the payment link read from the
+      // host's QR code when there is one, else the UPI ID link.
+      const stored = (() => { try { return JSON.parse(sessionStorage.getItem(`bb_guest_${billData.id}`) || 'null'); } catch { return null; } })();
+      const { transfers } = computeSettlement(billData);
+      const mine = stored && stored.name
+        ? transfers.find((t) => t.from === stored.name && !isDone(t))
+        : transfers.find((t) => !isDone(t));
+      const payBtn = document.getElementById('settlePayBillBtn');
+      if (mine) {
+        const link = payLinkWithAmount(billData.hostPayLink, mine.amount, mine.to) || upiPayLink(billData.hostUpi, mine.amount, mine.to);
+        if (link) { payBtn.href = link; payBtn.classList.remove('hidden'); }
+        else payBtn.classList.add('hidden');
+      } else payBtn.classList.add('hidden');
+      // Old bills may have a QR photo but no saved payment link: read it now.
+      if (qr && !billData.hostPayLink) {
+        decodeQrText(qr).then((text) => {
+          const link = extractPaymentLink(text);
+          if (link) { billData.hostPayLink = link; renderSettleQr(); }
+        }).catch(() => { /* photo still works as a picture to scan */ });
       }
     }
     document.getElementById('settleQrImg').addEventListener('error', () => {
@@ -145,7 +167,7 @@
       const doneCount = transfers.filter(isDone).length;
       document.getElementById('settleCount').textContent = transfers.length ? `${doneCount} of ${transfers.length} settled` : '';
       if (!transfers.length) {
-        list.appendChild(el('p', 'All settled. Nobody owes anyone. Dosti safe!', 'text-sm'));
+        list.appendChild(el('p', 'All settled. Nobody owes anyone.', 'text-sm'));
         return;
       }
       transfers.forEach((t) => {
@@ -173,7 +195,7 @@
           undo.addEventListener('click', () => toggleSettled(t, false));
           right.appendChild(undo);
         } else {
-          const payLink = upiPayLink(billData.hostUpi, t.amount, t.to);
+          const payLink = payLinkWithAmount(billData.hostPayLink, t.amount, t.to) || upiPayLink(billData.hostUpi, t.amount, t.to);
           if (payLink) {
             const pay = document.createElement('a');
             pay.href = payLink;
@@ -276,7 +298,7 @@
       </div>
       <div class="footer-bottom">
         <span>&copy; 2026 BillBaato. All rights reserved.</span>
-        <span><a href="privacy.html">Privacy Policy</a> &nbsp;&middot;&nbsp; <a href="terms.html">Terms and Conditions</a></span>
+        <span><a href="privacy.html">Privacy Policy</a> &nbsp;&middot;&nbsp; <a href="terms.html">Terms and Conditions</a> &nbsp;&middot;&nbsp; <a href="admin.html" style="font-size:11px; opacity:.6">Admin</a></span>
       </div>
     </div>
   </footer>

@@ -8,7 +8,10 @@
   <meta name="description" content="Your past bills on BillBaato. Check old bills and who paid.">
   <link rel="icon" type="image/svg+xml" href="favicon.svg">
   <link rel="stylesheet" href="style.css">
-  <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Inter:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+  <script defer src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
 </head>
 <body>
   <script>
@@ -21,7 +24,6 @@
   <nav class="topnav rise" aria-label="Main navigation"><a href="index.html" class="nav-brand"><span class="nav-brand-mark">₹</span> BillBaato</a> <div class="nav-links" id="navLinks"><a href="index.html">Home</a> <a href="host.html">Host a Bill</a> <a href="groups.html">Groups</a> <a href="history.html" class="active">History</a> <a href="summary.html">This Month</a> <a href="account.html">My Account</a> <a href="login.html" class="nav-signin" id="navSignInLink">Sign in</a><button type="button" class="nav-signout" id="navSignOutLink" hidden>Sign out</button></div> <button id="themeToggle" type="button">Dark mode</button> <button id="navToggle" class="nav-toggle" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="mobileMenu"><span></span><span></span><span></span></button></nav>
 <div class="mobile-menu" id="mobileMenu"><a href="index.html">Home</a><a href="host.html">Host a Bill</a><a href="groups.html">Groups</a><a href="history.html" class="active">History</a><a href="summary.html">This Month</a><a href="account.html">My Account</a><a href="login.html" class="mobile-signin" id="mobileSignInLink">Sign in</a><button type="button" class="mobile-signout" id="navSignOut" hidden>Sign out</button></div>
 <script src="nav.js"></script>
-<script src="protect.js"></script>
 <script src="cursor.js"></script>
 <script src="skeleton.js"></script>
 
@@ -42,6 +44,7 @@
     </header>
 
     <div id="historyMsg" class="msg msg-error hidden" role="alert"></div>
+    <input id="historySearch" type="search" class="field" placeholder="Search bills by name or amount" autocomplete="off" style="margin-bottom:4px">
     <p class="text-sm rise rise-1" style="color:var(--muted); margin:0; line-height:1.6">Old bills saved on this phone. Sign in to save them online too.</p>
 
     <section class="rise rise-2" style="display:grid; gap:12px" id="historyList"></section>
@@ -63,15 +66,26 @@
 
     const msgBox = document.getElementById('historyMsg');
 
+    function billMatches(b, q) {
+      if (!q) return true;
+      const hay = [
+        b.hostName || '', b.groupName || '',
+        (b.people || []).map((p) => p.name).join(' '),
+        (b.items || []).map((i) => i.name).join(' '),
+        String(b.totalAmount || ''),
+      ].join(' ').toLowerCase();
+      return hay.includes(q);
+    }
     function renderHistory() {
       const list = document.getElementById('historyList');
       list.textContent = '';
-      const bills = loadBills().slice().sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0));
+      const q = (document.getElementById('historySearch').value || '').trim().toLowerCase();
+      const bills = loadBills().slice().sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0)).filter((b) => billMatches(b, q));
       if (!bills.length) {
         const empty = document.createElement('div');
         empty.className = 'dark-card';
         empty.style.cssText = 'padding:24px; text-align:center';
-        empty.appendChild(el('p', 'No past bills yet. Host your first bill and it will show up here, warna yeh page khali hi rahega.', 'text-sm'));
+        empty.appendChild(el('p', q ? 'No bills match your search.' : 'No past bills yet. Host your first bill and it will show up here.', 'text-sm'));
         list.appendChild(empty);
         return;
       }
@@ -80,12 +94,22 @@
         card.className = 'dark-card row-in';
         card.style.cssText = 'padding:20px; display:grid; gap:10px; animation-delay:' + (i * 0.05) + 's';
         const head = document.createElement('div');
-        head.style.cssText = 'display:flex; justify-content:space-between; align-items:baseline; gap:8px';
-        const title = el('strong', `Bill by ${b.hostName || 'Host'}`);
+        head.style.cssText = 'display:flex; justify-content:space-between; align-items:flex-start; gap:10px';
+        const left = document.createElement('div');
+        left.style.cssText = 'display:flex; gap:10px; align-items:flex-start; min-width:0';
+        if (b.receiptPhoto) {
+          const thumb = document.createElement('img');
+          thumb.src = b.receiptPhoto;
+          thumb.alt = 'Receipt photo';
+          thumb.style.cssText = 'width:56px; height:56px; border-radius:10px; object-fit:cover; flex:none; border:1px solid var(--border)';
+          left.appendChild(thumb);
+        }
+        left.appendChild(el('strong', `Bill by ${b.hostName || 'Host'}`));
         const total = el('strong', formatINR(b.totalAmount || 0));
         total.style.color = '#86efac';
         total.style.fontSize = '18px';
-        head.append(title, total);
+        total.style.flex = 'none';
+        head.append(left, total);
         card.appendChild(head);
         const meta = el('p', '', 'text-xs');
         meta.style.color = 'var(--muted)';
@@ -121,6 +145,7 @@
       });
     }
 
+    document.getElementById('historySearch').addEventListener('input', renderHistory);
     renderHistory();
   </script>
   <script>
@@ -172,7 +197,7 @@
       </div>
       <div class="footer-bottom">
         <span>&copy; 2026 BillBaato. All rights reserved.</span>
-        <span><a href="privacy.html">Privacy Policy</a> &nbsp;&middot;&nbsp; <a href="terms.html">Terms and Conditions</a></span>
+        <span><a href="privacy.html">Privacy Policy</a> &nbsp;&middot;&nbsp; <a href="terms.html">Terms and Conditions</a> &nbsp;&middot;&nbsp; <a href="admin.html" style="font-size:11px; opacity:.6">Admin</a></span>
       </div>
     </div>
   </footer>

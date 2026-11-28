@@ -8,7 +8,10 @@
   <meta name="description" content="Make a BillBaato account with email to save bills online.">
   <link rel="icon" type="image/svg+xml" href="favicon.svg">
   <link rel="stylesheet" href="style.css">
-  <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Inter:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+  <script defer src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
   <style>
     .pw-wrap { position: relative; }
     .pw-wrap .field { padding-right: 64px; }
@@ -39,7 +42,6 @@
   <nav class="topnav rise" aria-label="Main navigation"><a href="index.html" class="nav-brand"><span class="nav-brand-mark">₹</span> BillBaato</a> <div class="nav-links" id="navLinks"><a href="index.html">Home</a> <a href="host.html">Host a Bill</a> <a href="groups.html">Groups</a> <a href="history.html">History</a> <a href="summary.html">This Month</a> <a href="account.html">My Account</a> <a href="login.html" class="nav-signin active" id="navSignInLink">Sign in</a><button type="button" class="nav-signout" id="navSignOutLink" hidden>Sign out</button></div> <button id="themeToggle" type="button">Dark mode</button> <button id="navToggle" class="nav-toggle" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="mobileMenu"><span></span><span></span><span></span></button></nav>
 <div class="mobile-menu" id="mobileMenu"><a href="index.html">Home</a><a href="host.html">Host a Bill</a><a href="groups.html">Groups</a><a href="history.html">History</a><a href="summary.html">This Month</a><a href="account.html">My Account</a><a href="login.html" class="mobile-signin active" id="mobileSignInLink">Sign in</a><button type="button" class="mobile-signout" id="navSignOut" hidden>Sign out</button></div>
 <script src="nav.js"></script>
-<script src="protect.js"></script>
 <script src="cursor.js"></script>
 <script src="skeleton.js"></script>
 <script src="scroll-reveal.js" defer></script>
@@ -59,9 +61,10 @@
         <input id="suName" type="text" autocomplete="name" placeholder="Your name" maxlength="40" class="field">
         <input id="suEmail" type="email" inputmode="email" autocomplete="email" placeholder="Email address" class="field">
         <div class="pw-wrap">
-          <input id="suPassword" type="password" autocomplete="new-password" placeholder="Password (6 letters or more)" class="field">
+          <input id="suPassword" type="password" autocomplete="new-password" placeholder="Password" class="field">
           <button id="suPwToggle" type="button" class="pw-toggle" aria-label="Show password">Show</button>
         </div>
+        <p class="text-xs" style="color:var(--muted); margin:0">Password must be at least 6 characters.</p>
         <div class="pw-wrap">
           <input id="suConfirm" type="password" autocomplete="new-password" placeholder="Confirm password" class="field">
           <button id="suConfirmToggle" type="button" class="pw-toggle" aria-label="Show password">Show</button>
@@ -73,7 +76,7 @@
         <p class="text-xs text-center rise rise-4" style="color:var(--muted); margin:2px 0 0">
           <a href="login.html" style="color:var(--green); font-weight:700">Already have an account? Sign in</a>
         </p>
-        <p class="text-xs text-center rise rise-4" style="margin:10px 0 0"><a href="index.html" style="color:var(--green); font-weight:700">← Go home</a></p>
+        <p class="text-xs text-center rise rise-4" style="margin:10px 0 0"><a href="index.html" style="color:var(--green); font-weight:700">Go home</a></p>
       </div>
     </div>
   </main>
@@ -113,7 +116,7 @@
       </div>
       <div class="footer-bottom">
         <span>&copy; 2026 BillBaato. All rights reserved.</span>
-        <span><a href="privacy.html">Privacy Policy</a> &nbsp;&middot;&nbsp; <a href="terms.html">Terms and Conditions</a></span>
+        <span><a href="privacy.html">Privacy Policy</a> &nbsp;&middot;&nbsp; <a href="terms.html">Terms and Conditions</a> &nbsp;&middot;&nbsp; <a href="admin.html" style="font-size:11px; opacity:.6">Admin</a></span>
       </div>
     </div>
   </footer>
@@ -122,7 +125,7 @@
   <script type="module">
     window.__bb_auth_ready = true;
     import { auth, createUserWithEmailAndPassword, updateProfile, onAuthStateChanged, setPersistence, browserLocalPersistence, browserSessionPersistence } from './firebase-config.js';
-    import { showMsg, hideMsg, validName, validEmail, validPassword, authErrorMessage, saveProfileName, saveSignedInProfile } from './app-core.js';
+    import { showMsg, hideMsg, validName, validEmail, validPassword, authErrorMessage, saveProfileName, saveSignedInProfile, isEmailBlocked } from './app-core.js';
     import { initCoin } from './coin.js';
 
     try { initCoin('coinCanvas'); } catch (e) { /* coin failed, page still works */ }
@@ -197,6 +200,7 @@
       if (!validName(name)) { showMsg(msgBox, 'Enter your name (2–40 characters).'); return; }
       if (!validEmail(email)) { showMsg(msgBox, 'Enter a valid email address, e.g. you@example.com.'); return; }
       if (!validPassword(password)) { showMsg(msgBox, 'Choose a password with at least 6 characters.'); return; }
+      if (await isEmailBlocked(email)) { showMsg(msgBox, 'Not allowed'); return; }
       if (password !== confirm) { showMsg(msgBox, 'The two passwords do not match. Type them again.'); return; }
       try {
         await applyPersistence();

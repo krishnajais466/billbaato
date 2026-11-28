@@ -8,7 +8,10 @@
   <meta name="description" content="View your BillBaato bill. See what you owe, tick what you had, and pay the host.">
   <link rel="icon" type="image/svg+xml" href="favicon.svg">
   <link rel="stylesheet" href="style.css">
-  <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Inter:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+  <script defer src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
 </head>
 <body>
   <script>
@@ -21,7 +24,6 @@
   <nav class="topnav rise" aria-label="Main navigation"><a href="index.html" class="nav-brand"><span class="nav-brand-mark">₹</span> BillBaato</a> <div class="nav-links" id="navLinks"><a href="index.html">Home</a> <a href="host.html">Host a Bill</a> <a href="groups.html">Groups</a> <a href="history.html">History</a> <a href="summary.html">This Month</a> <a href="account.html">My Account</a> <a href="login.html" class="nav-signin" id="navSignInLink">Sign in</a><button type="button" class="nav-signout" id="navSignOutLink" hidden>Sign out</button></div> <button id="themeToggle" type="button">Dark mode</button> <button id="navToggle" class="nav-toggle" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="mobileMenu"><span></span><span></span><span></span></button></nav>
 <div class="mobile-menu" id="mobileMenu"><a href="index.html">Home</a><a href="host.html">Host a Bill</a><a href="groups.html">Groups</a><a href="history.html">History</a><a href="summary.html">This Month</a><a href="account.html">My Account</a><a href="login.html" class="mobile-signin" id="mobileSignInLink">Sign in</a><button type="button" class="mobile-signout" id="navSignOut" hidden>Sign out</button></div>
 <script src="nav.js"></script>
-<script src="protect.js"></script>
 <script src="cursor.js"></script>
 <script src="skeleton.js"></script>
 
@@ -38,7 +40,45 @@
     </div>
 
     <div id="billMsg" class="msg msg-error hidden" role="alert"></div>
-    <div id="demoNote" class="msg msg-info hidden">This is a sample bill. <a href="login.html">Make your own bill →</a></div>
+    <div id="demoNote" class="msg msg-info hidden">This is a sample bill. <a href="login.html">Make your own bill</a></div>
+
+    <!-- Guest flow, one step at a time:
+         1. Who are you?  2. Is this you?  3. Sign in.  4. Pay your share. -->
+    <div id="guestStepPick" class="dark-card rise rise-1 hidden" style="padding:24px; display:grid; gap:12px">
+      <h2 class="text-xl font-extrabold" style="margin:0">Who are you?</h2>
+      <p class="text-sm" style="color:var(--muted); margin:0">Tap your name to see what you owe.</p>
+      <div id="guestNameList" style="display:grid; gap:8px"></div>
+    </div>
+    <div id="guestStepConfirm" class="dark-card rise rise-1 hidden" style="padding:24px; display:grid; gap:12px">
+      <h2 class="text-xl font-extrabold" style="margin:0">You are <span id="guestConfirmName"></span>?</h2>
+      <p class="text-sm" style="color:var(--muted); margin:0">Check the name, then sign in to pay.</p>
+      <button id="guestConfirmBtn" type="button" class="btn-primary big-action">Yes, that is me</button>
+      <button id="guestPickAgainBtn" type="button" class="btn-secondary big-action-secondary">Not you? Pick again</button>
+    </div>
+    <div id="guestStepPay" class="dark-card rise rise-1 hidden" style="padding:24px; display:grid; gap:14px">
+      <h2 class="text-xl font-extrabold" style="margin:0">Your share</h2>
+      <div style="text-align:center; padding:16px; border-radius:16px; background:rgba(34,197,94,.08); border:1px solid rgba(34,197,94,.3)">
+        <p class="text-xs font-bold" style="color:#86efac; margin:0">You owe</p>
+        <p id="guestOwedAmount" class="money text-4xl font-extrabold" style="margin:6px 0 0">₹0.00</p>
+        <p id="guestOwedLine" class="text-sm" style="color:var(--muted); margin:6px 0 0"></p>
+      </div>
+      <div id="guestItemsList" style="display:grid; gap:8px"></div>
+      <a id="guestPayBillBtn" class="btn-primary big-action" style="text-decoration:none; text-align:center">Pay the bill</a>
+      <div style="display:flex; gap:8px; flex-wrap:wrap">
+        <a id="guestDownloadQrBtn" class="btn-secondary" style="flex:1; padding:12px; border-radius:14px; font-size:13px; font-weight:700; text-decoration:none; text-align:center" download="billbaato-qr.png">Download QR code</a>
+        <a id="guestWaShareBtn" class="btn-secondary" style="flex:1; padding:12px; border-radius:14px; font-size:13px; font-weight:700; text-decoration:none; text-align:center" target="_blank" rel="noopener">Share on WhatsApp</a>
+      </div>
+      <div style="display:flex; gap:8px; flex-wrap:wrap">
+        <button id="guestIPaidBtn" type="button" class="btn-secondary" style="flex:1; padding:13px; border-radius:14px; font-weight:700">I paid</button>
+        <button id="guestMarkPaidBtn" type="button" class="btn-primary" style="flex:1; padding:13px; border-radius:14px">Mark as paid</button>
+      </div>
+      <p id="guestPaidNote" class="text-sm hidden" style="margin:0; font-weight:700; color:#86efac"></p>
+    </div>
+    <div id="claimsCard" class="dark-card rise rise-2 hidden" style="padding:24px; display:grid; gap:12px">
+      <h2 class="text-base font-extrabold" style="margin:0">People who said they paid</h2>
+      <p class="text-xs" style="color:var(--muted); margin:0">Confirm it to mark their share as paid.</p>
+      <div id="claimsList" style="display:grid; gap:8px"></div>
+    </div>
 
     <!-- Who owes whom - at the top, in plain words -->
     <div class="dark-card rise rise-1" style="padding:24px; display:grid; gap:12px" id="settleSummaryCard">
@@ -55,7 +95,7 @@
          own payment app with the amount ready. -->
     <div class="dark-card rise rise-1 hidden" style="padding:24px; display:grid; gap:12px" id="payCard">
       <h2 class="text-base font-extrabold" style="margin:0">Pay</h2>
-      <p class="text-xs" style="color:var(--muted); margin:0">Tap Pay now, or scan the QR code. Paise dene ka time aa gaya, bhaag mat.</p>
+      <p class="text-xs" style="color:var(--muted); margin:0">Tap Pay now, or scan the QR code.</p>
       <div id="payQrWrap" class="hidden" style="display:grid; gap:10px; justify-items:start">
         <img id="payQrImg" alt="Host's payment QR code" style="width:180px; height:180px; object-fit:contain; border-radius:12px; background:#fff; padding:8px">
         <a id="payQrDownload" class="btn-secondary" style="padding:10px 18px; border-radius:12px; font-size:13px; font-weight:700; text-decoration:none" download="billbaato-qr.png">Download QR code</a>
@@ -139,7 +179,7 @@
 
   <script type="module">
     import { auth, db, onAuthStateChanged, doc, getDoc, updateDoc } from './firebase-config.js';
-    import { el, showMsg, hideMsg, formatINR, demoBill, computeSettlement, transferText, transferKey, categoryTotals, categoryLabel, isSettled, getLocalBill, guestLoad, upsertBill, validName, validPhone, normalisePhone, upiPayLink, validUpiId, qrCodeImageUrl } from './app-core.js';
+    import { el, showMsg, hideMsg, formatINR, demoBill, computeSettlement, transferText, transferKey, categoryTotals, categoryLabel, isSettled, getLocalBill, guestLoad, upsertBill, validName, validPhone, normalisePhone, upiPayLink, validUpiId, qrCodeImageUrl, payLinkWithAmount, decodeQrText, extractPaymentLink, markSettled } from './app-core.js';
     import { initCoin } from './coin.js';
 
     try { initCoin('coinCanvas'); } catch (e) { /* coin failed, page still works */ }
@@ -160,7 +200,12 @@
     let currentUser = null;
 
     // Anyone with the link can VIEW a bill - no sign-in needed.
-    onAuthStateChanged(auth, (user) => { currentUser = user; });
+    let authResolved = false;
+    onAuthStateChanged(auth, (user) => {
+      currentUser = user;
+      authResolved = true;
+      if (billData) initGuestFlow();
+    });
 
     async function loadBill() {
       // Show that the bill is loading - before this the page sat on
@@ -382,6 +427,14 @@
         wrap.classList.add('hidden');
       }
       document.getElementById('payNoneNote').classList.toggle('hidden', hasPay);
+      // Old bills may have a QR photo but no saved payment link: read
+      // the link out of the photo now, so "Pay the bill" works for them.
+      if (qr && !billData.hostPayLink) {
+        decodeQrText(qr).then((text) => {
+          const link = extractPaymentLink(text);
+          if (link) { billData.hostPayLink = link; if (guestName) renderGuestPay(); }
+        }).catch(() => { /* photo still works as a picture to scan */ });
+      }
     }
     // If the made QR picture cannot load (offline), hide it and show
     // the note instead of a broken picture.
@@ -392,7 +445,7 @@
       }
     });
     function payButton(amount, payeeName) {
-      const link = upiPayLink(billData.hostUpi, amount, payeeName);
+      const link = payLinkWithAmount(billData.hostPayLink, amount, payeeName) || upiPayLink(billData.hostUpi, amount, payeeName);
       if (!link) return null;
       const a = document.createElement('a');
       a.href = link;
@@ -447,7 +500,7 @@
       document.getElementById('hostSubtitle').textContent = `Hosted by ${billData.hostName || 'Host'}`;
       document.getElementById('billTotal').textContent = formatINR(billData.totalAmount);
       var _bt = document.getElementById('billTotal'); _bt.classList.remove('total-pop'); void _bt.offsetWidth; _bt.classList.add('total-pop');
-      document.getElementById('openSettleLink').href = `settle.html?billId=${encodeURIComponent(billData.id)}`;
+      document.getElementById('openSettleLink').href = `pay.html?billId=${encodeURIComponent(billData.id)}`;
       document.getElementById('splitLink').href = `split.html?billId=${encodeURIComponent(billData.id)}`;
       const names = (billData.people || []).map((p) => p.name);
       if (billData.mode === 'itemized') {
@@ -474,7 +527,7 @@
         const chip = el('span', `${categoryLabel(c)} · ${formatINR(amt)}`, 'cat-chip');
         catBox.appendChild(chip);
       });
-      if (!Object.keys(cats).length) catBox.appendChild(el('span', 'No items yet. Khali bill se pet nahi bharta.', 'text-xs'));
+      if (!Object.keys(cats).length) catBox.appendChild(el('span', 'No items yet.', 'text-xs'));
       // Name suggestions for the People & Reminders form.
       const dl = document.getElementById('billPeopleList');
       dl.textContent = '';
@@ -486,6 +539,7 @@
       renderTransfers();
       renderPeople();
       renderPay();
+      initGuestFlow();
     }
 
     function renderClaimItems(items) {
@@ -549,6 +603,185 @@
       document.getElementById('fullBillModal').classList.add('hidden');
     });
 
+    // ---- Guest flow: pick name -> confirm -> sign in -> pay ----
+    const GUEST_KEY = () => `bb_guest_${billData ? billData.id : (billId || '')}`;
+    let guestName = '';
+    function guestStored() {
+      try { return JSON.parse(sessionStorage.getItem(GUEST_KEY()) || 'null'); } catch { return null; }
+    }
+    function guestStore(name, confirmed) {
+      try { sessionStorage.setItem(GUEST_KEY(), JSON.stringify({ name, confirmed: !!confirmed })); } catch { /* ignore */ }
+    }
+    function isHostViewer() {
+      return !!(currentUser && billData && billData.hostUid && currentUser.uid === billData.hostUid);
+    }
+    function showGuestStage(stage) {
+      const gated = ['settleSummaryCard', 'payCard', 'peopleCard', 'mainBillingContainer'];
+      const showAll = stage === 4 || stage === 0;
+      gated.forEach((id) => document.getElementById(id).classList.toggle('hidden', !showAll));
+      document.getElementById('guestStepPick').classList.toggle('hidden', stage !== 1);
+      document.getElementById('guestStepConfirm').classList.toggle('hidden', stage !== 2);
+      document.getElementById('guestStepPay').classList.toggle('hidden', stage !== 4);
+      document.getElementById('claimsCard').classList.toggle('hidden', stage !== 4 && stage !== 0);
+    }
+    function initGuestFlow() {
+      if (!billData || isDemo) { showGuestStage(0); return; }
+      const names = (billData.people || []).map((p) => p.name);
+      if (!names.length || isHostViewer()) { showGuestStage(0); renderClaims(); return; }
+      const stored = guestStored();
+      const authed = !!currentUser || sessionStorage.getItem('billbaato_guest') === '1';
+      if (stored && stored.confirmed && stored.name && authed) {
+        guestName = stored.name;
+        renderGuestPay();
+        showGuestStage(4);
+      } else if (stored && stored.name) {
+        guestName = stored.name;
+        document.getElementById('guestConfirmName').textContent = guestName;
+        showGuestStage(2);
+      } else {
+        renderGuestPick(names);
+        showGuestStage(1);
+      }
+    }
+    function renderGuestPick(names) {
+      const list = document.getElementById('guestNameList');
+      list.textContent = '';
+      names.forEach((n) => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'btn-secondary';
+        b.style.cssText = 'padding:16px; border-radius:14px; font-size:16px; font-weight:700; text-align:left';
+        b.textContent = n;
+        b.addEventListener('click', () => {
+          guestName = n;
+          guestStore(n, false);
+          document.getElementById('guestConfirmName').textContent = n;
+          showGuestStage(2);
+        });
+        list.appendChild(b);
+      });
+    }
+    function renderGuestPay() {
+      const info = owedFor(guestName);
+      const total = Number(billData.totalAmount || 0);
+      document.getElementById('guestOwedAmount').textContent = formatINR(info.owed);
+      document.getElementById('guestOwedLine').textContent = info.owed > 0
+        ? `of a ${formatINR(total)} bill - pay ${info.toNames.join(' and ') || billData.hostName || 'the host'}.`
+        : 'Nothing to pay. All settled.';
+      const itemsBox = document.getElementById('guestItemsList');
+      itemsBox.textContent = '';
+      (billData.items || []).forEach((it) => {
+        const row = document.createElement('div');
+        row.style.cssText = 'display:flex; justify-content:space-between; padding:8px 0; border-bottom:1px solid rgba(255,255,255,.06); font-size:14px';
+        row.append(el('span', it.name), el('span', formatINR(it.price)));
+        row.lastChild.style.cssText = 'font-weight:700; color:#86efac';
+        itemsBox.appendChild(row);
+      });
+      const payBtn = document.getElementById('guestPayBillBtn');
+      const link = payLinkWithAmount(billData.hostPayLink, info.owed, billData.hostName) || upiPayLink(billData.hostUpi, info.owed, billData.hostName);
+      if (link && info.owed > 0) { payBtn.href = link; payBtn.classList.remove('hidden'); }
+      else payBtn.classList.add('hidden');
+      const qrImg = document.getElementById('payQrImg');
+      const dl = document.getElementById('guestDownloadQrBtn');
+      if (qrImg && qrImg.src) { dl.href = qrImg.src; dl.classList.remove('hidden'); }
+      else dl.classList.add('hidden');
+      const wa = document.getElementById('guestWaShareBtn');
+      wa.href = `https://wa.me/?text=${encodeURIComponent(`BillBaato bill - ${formatINR(total)} total. See what you owe and pay here: ${window.location.href}`)}`;
+      const claimed = (() => { try { return localStorage.getItem(`bb_paid_claim_${billData.id}_${guestName}`) === '1'; } catch { return false; } })();
+      const alreadyPaid = info.owed <= 0;
+      document.getElementById('guestIPaidBtn').classList.toggle('hidden', claimed || alreadyPaid);
+      document.getElementById('guestMarkPaidBtn').classList.toggle('hidden', alreadyPaid);
+      const note = document.getElementById('guestPaidNote');
+      if (alreadyPaid) { note.textContent = 'Marked as paid. Thank you.'; note.classList.remove('hidden'); }
+      else if (claimed) { note.textContent = 'You said you paid. Waiting for the host to confirm.'; note.classList.remove('hidden'); }
+      else note.classList.add('hidden');
+      renderClaims();
+    }
+    document.getElementById('guestPickAgainBtn').addEventListener('click', () => {
+      guestName = '';
+      try { sessionStorage.removeItem(GUEST_KEY()); } catch { /* ignore */ }
+      renderGuestPick((billData.people || []).map((p) => p.name));
+      showGuestStage(1);
+    });
+    document.getElementById('guestConfirmBtn').addEventListener('click', () => {
+      guestStore(guestName, true);
+      if (currentUser || sessionStorage.getItem('billbaato_guest') === '1') {
+        renderGuestPay();
+        showGuestStage(4);
+      } else {
+        // Step 3: sign in (Google, email, or guest). Login sends the
+        // user straight back to this bill afterwards.
+        window.location.href = `login.html?billId=${encodeURIComponent(billData.id)}`;
+      }
+    });
+    document.getElementById('guestIPaidBtn').addEventListener('click', async () => {
+      // "I paid": tell the host. Saved on the bill when possible, and
+      // on this phone as a backup. The host confirms it.
+      try { localStorage.setItem(`bb_paid_claim_${billData.id}_${guestName}`, '1'); } catch { /* ignore */ }
+      try {
+        billData.paidClaims = billData.paidClaims || {};
+        billData.paidClaims[guestName] = true;
+        if (!isGuestBill && billData.id !== 'demo') {
+          await updateDoc(doc(db, 'bills', billData.id), { paidClaims: billData.paidClaims });
+        }
+        upsertBill(billData);
+      } catch { /* cloud save failed - the local claim still shows */ }
+      renderGuestPay();
+    });
+    document.getElementById('guestMarkPaidBtn').addEventListener('click', async () => {
+      const transfers = settledTransfers().filter((t) => t.from === guestName && !t.settled);
+      transfers.forEach((t) => markSettled(billData.id, t, true));
+      billData.settlements = billData.settlements || {};
+      transfers.forEach((t) => { billData.settlements[transferKey(t)] = true; });
+      try {
+        if (!isGuestBill && billData.id !== 'demo' && currentUser && billData.hostUid === currentUser.uid) {
+          await updateDoc(doc(db, 'bills', billData.id), { settlements: billData.settlements });
+        }
+        upsertBill(billData);
+      } catch { /* saved on this phone only */ }
+      renderBill();
+      showMsg(msgBox, 'Marked as paid.', 'ok');
+    });
+    // Host view: people who said they paid, with a Confirm button each.
+    function renderClaims() {
+      const card = document.getElementById('claimsCard');
+      const list = document.getElementById('claimsList');
+      if (!card || !list) return;
+      list.textContent = '';
+      const claims = Object.keys(billData.paidClaims || {});
+      const pending = claims.filter((n) => {
+        const info = owedFor(n);
+        return info.owed > 0;
+      });
+      if (!pending.length || !isHostViewer()) { card.classList.add('hidden'); return; }
+      card.classList.remove('hidden');
+      pending.forEach((n) => {
+        const row = document.createElement('div');
+        row.style.cssText = 'display:flex; justify-content:space-between; align-items:center; gap:8px';
+        row.appendChild(el('strong', `${n} says they paid`));
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'btn-primary';
+        btn.style.cssText = 'padding:10px 16px; border-radius:12px; font-size:13px';
+        btn.textContent = 'Confirm paid';
+        btn.addEventListener('click', async () => {
+          settledTransfers().filter((t) => t.from === n && !t.settled).forEach((t) => markSettled(billData.id, t, true));
+          billData.settlements = billData.settlements || {};
+          settledTransfers().filter((t) => t.from === n).forEach((t) => { billData.settlements[transferKey(t)] = true; });
+          billData.paidClaims = billData.paidClaims || {};
+          delete billData.paidClaims[n];
+          try {
+            await updateDoc(doc(db, 'bills', billData.id), { settlements: billData.settlements, paidClaims: billData.paidClaims });
+          } catch { /* saved on this phone only */ }
+          upsertBill(billData);
+          renderBill();
+          showMsg(msgBox, `${n} marked as paid.`, 'ok');
+        });
+        row.appendChild(btn);
+        list.appendChild(row);
+      });
+    }
+
     loadBill();
   </script>
   <script>
@@ -600,7 +833,7 @@
       </div>
       <div class="footer-bottom">
         <span>&copy; 2026 BillBaato. All rights reserved.</span>
-        <span><a href="privacy.html">Privacy Policy</a> &nbsp;&middot;&nbsp; <a href="terms.html">Terms and Conditions</a></span>
+        <span><a href="privacy.html">Privacy Policy</a> &nbsp;&middot;&nbsp; <a href="terms.html">Terms and Conditions</a> &nbsp;&middot;&nbsp; <a href="admin.html" style="font-size:11px; opacity:.6">Admin</a></span>
       </div>
     </div>
   </footer>

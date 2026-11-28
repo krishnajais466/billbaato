@@ -8,6 +8,9 @@
   <meta name="description" content="Make a bill on BillBaato. Add friends and items or scan a receipt, then share the bill link.">
   <link rel="icon" type="image/svg+xml" href="favicon.svg">
   <link rel="stylesheet" href="style.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Inter:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
   <!-- Tesseract.js is SELF-HOSTED (20 Nov 2026): the library, worker,
        engine and English data live in vendor/tesseract/ on this site, so
        the receipt reader does not depend on any CDN at runtime. The old
@@ -32,7 +35,6 @@
   <nav class="topnav rise" aria-label="Main navigation"><a href="index.html" class="nav-brand"><span class="nav-brand-mark">₹</span> BillBaato</a> <div class="nav-links" id="navLinks"><a href="index.html">Home</a> <a href="host.html" class="active">Host a Bill</a> <a href="groups.html">Groups</a> <a href="history.html">History</a> <a href="summary.html">This Month</a> <a href="account.html">My Account</a> <a href="login.html" class="nav-signin" id="navSignInLink">Sign in</a><button type="button" class="nav-signout" id="navSignOutLink" hidden>Sign out</button></div> <button id="themeToggle" type="button">Dark mode</button> <button id="navToggle" class="nav-toggle" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="mobileMenu"><span></span><span></span><span></span></button></nav>
 <div class="mobile-menu" id="mobileMenu"><a href="index.html">Home</a><a href="host.html" class="active">Host a Bill</a><a href="groups.html">Groups</a><a href="history.html">History</a><a href="summary.html">This Month</a><a href="account.html">My Account</a><a href="login.html" class="mobile-signin" id="mobileSignInLink">Sign in</a><button type="button" class="mobile-signout" id="navSignOut" hidden>Sign out</button></div>
 <script src="nav.js"></script>
-<script src="protect.js"></script>
 <script src="cursor.js"></script>
 <script src="skeleton.js"></script>
 <script src="scroll-reveal.js" defer></script>
@@ -57,24 +59,66 @@
       </div>
     </header>
 
-    <div id="guestNote" class="msg msg-info hidden">You are a guest. This bill stays only on this phone. <a href="login.html">Sign in</a> to save it online. Guest ho to kya hua, bill to banta hai.</div>
+    <div id="guestNote" class="msg msg-info hidden">You are a guest. This bill stays only on this phone. <a href="login.html">Sign in</a> to save it online.</div>
     <div id="hostMsg" class="msg msg-error hidden" role="alert"></div>
 
-    <section class="rise rise-1" style="display:grid; gap:12px">
+    <!-- Step 1: Who is splitting? Pick a group, make one, or just us.
+         One step at a time: the rest of the page stays hidden until
+         this is picked, so the page never looks long or confusing. -->
+    <section id="stepWho" class="dark-card rise rise-1" style="padding:24px; display:grid; gap:14px">
+      <div>
+        <h2 class="text-xl font-extrabold" style="margin:0">Who is splitting?</h2>
+        <p class="text-sm" style="color:var(--muted); margin:6px 0 0">Pick a group, or just tell us how many people there are.</p>
+      </div>
+      <div id="groupOptions" style="display:grid; gap:8px"></div>
+      <p id="noGroupsNote" class="text-xs hidden" style="color:var(--muted); margin:0">No groups yet. Make a bill without a group, or create one below.</p>
+      <div style="display:flex; gap:8px; flex-wrap:wrap">
+        <button id="createGroupBtn" type="button" class="btn-secondary" style="padding:13px 18px; border-radius:14px; font-size:14px; font-weight:700">Create group</button>
+        <button id="justUsBtn" type="button" class="btn-secondary" style="padding:13px 18px; border-radius:14px; font-size:14px; font-weight:700">Just us</button>
+      </div>
+      <div id="createGroupForm" class="hidden" style="display:grid; gap:10px; padding:16px; border-radius:14px; background:rgba(255,255,255,.04); border:1px solid rgba(255,255,255,.08)">
+        <input id="newGroupName" type="text" class="field" placeholder="Group name - e.g. Hostel" maxlength="40">
+        <div style="display:flex; gap:8px">
+          <input id="newGroupPerson" type="text" class="field" placeholder="Person's name" maxlength="40" style="flex:1">
+          <button id="newGroupAddPersonBtn" type="button" class="btn-secondary" style="padding:11px 16px; border-radius:12px; font-weight:700">Add</button>
+        </div>
+        <div id="newGroupPeople" style="display:flex; flex-wrap:wrap; gap:6px"></div>
+        <div style="display:flex; gap:8px">
+          <button id="saveNewGroupBtn" type="button" class="btn-primary" style="flex:1; padding:13px; border-radius:14px">Save group</button>
+          <button id="cancelNewGroupBtn" type="button" class="btn-secondary" style="flex:1; padding:13px; border-radius:14px; font-weight:700">Cancel</button>
+        </div>
+      </div>
+      <div id="justUsBox" class="hidden" style="display:grid; gap:10px; padding:16px; border-radius:14px; background:rgba(255,255,255,.04); border:1px solid rgba(255,255,255,.08)">
+        <p class="text-sm font-bold" style="margin:0">How many people?</p>
+        <div id="justUsCounts" style="display:flex; gap:8px; flex-wrap:wrap"></div>
+        <div id="justUsNames" style="display:grid; gap:8px"></div>
+        <button id="justUsContinueBtn" type="button" class="btn-primary" style="padding:13px; border-radius:14px">Continue</button>
+      </div>
+      <p id="whoSelected" class="text-sm hidden" style="margin:0; font-weight:700; color:#86efac"></p>
+      <button id="changeWhoBtn" type="button" class="btn-secondary hidden" style="padding:10px 16px; border-radius:12px; font-size:13px; font-weight:700; justify-self:start">Change</button>
+    </section>
+
+    <section id="hostTotalSection" class="rise rise-1 hidden" style="display:grid; gap:12px">
       <div class="dark-card" style="padding:22px">
         <p class="text-xs font-semibold uppercase" style="color:var(--muted)">Total Bill</p>
         <h2 id="displayTotal" class="money text-3xl font-extrabold" style="margin:6px 0">₹0.00</h2>
         <span id="itemCountBadge" class="inline-block text-xs px-3 py-1 rounded-full" style="background:rgba(34,197,94,.15); color:#86efac; border:1px solid rgba(34,197,94,.3)">0 Items Added</span>
         <p id="perPersonHint" class="text-xs" style="color:var(--muted); margin:8px 0 0">Add items to see what each person pays.</p>
       </div>
-      <!-- One tap to start: photo first, then add an item. No reading needed. -->
+      <!-- Step 2: how to make the bill. One tap, then the form below opens. -->
       <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px">
         <button type="button" id="topPhotoBtn" class="btn-primary" style="padding:16px 10px; border-radius:16px; font-size:16px">Take photo</button>
-        <button type="button" class="btn-secondary" style="padding:16px 10px; border-radius:16px; font-size:16px; font-weight:700" onclick="document.getElementById('addItemBtn').click()">Add item</button>
+        <button type="button" id="topUploadBtn" class="btn-secondary" style="padding:16px 10px; border-radius:16px; font-size:16px; font-weight:700">Upload photo</button>
+        <button type="button" class="btn-secondary" style="padding:16px 10px; border-radius:16px; font-size:16px; font-weight:700" onclick="document.getElementById('addItemBtn').click()">Add items by hand</button>
+        <button type="button" id="topPastBtn" class="btn-secondary" style="padding:16px 10px; border-radius:16px; font-size:16px; font-weight:700">Use a past bill</button>
+      </div>
+      <div id="pastBillBox" class="hidden" style="display:grid; gap:8px">
+        <p class="text-sm font-bold" style="margin:0">Pick a past bill to use again:</p>
+        <div id="pastBillList" style="display:grid; gap:8px"></div>
       </div>
     </section>
 
-    <main class="dark-card rise rise-2 stack" style="padding:24px; display:grid; gap:24px">
+    <main id="hostMainCard" class="dark-card rise rise-2 stack hidden" style="padding:24px; display:grid; gap:24px">
       <!-- Order (28 Nov 2026): Items first, then the bill link, then
            Split / People / Get paid. The old order put Split and People
            first, so the items list sat far down the page and the screen
@@ -84,6 +128,12 @@
         <div class="grid grid-cols-2 gap-3 mode-grid" style="display:grid; grid-template-columns:1fr 1fr; gap:12px">
           <button id="modeEqualBtn" class="btn-primary" type="button" aria-pressed="true" style="padding:14px; border-radius:14px; font-size:14px">Split equally</button>
           <button id="modeItemBtn" class="btn-secondary" type="button" aria-pressed="false" style="padding:14px; border-radius:14px; font-size:14px; font-weight:700">Pay for what you had</button>
+          <button id="modeUnequalBtn" class="btn-secondary" type="button" aria-pressed="false" style="padding:14px; border-radius:14px; font-size:14px; font-weight:700; grid-column:1 / -1">Unequal split</button>
+        </div>
+        <div id="unequalBox" class="hidden" style="display:grid; gap:8px; margin-top:12px">
+          <p class="text-xs" style="color:var(--muted); margin:0">Type how much each person pays. The amounts must add up to the total.</p>
+          <div id="unequalList" style="display:grid; gap:8px"></div>
+          <p id="unequalRemaining" class="text-sm font-bold" style="margin:0"></p>
         </div>
         <!-- What the selected mode means - changes when the mode changes,
              so tapping a mode visibly does something (20 Nov 2026 fix). -->
@@ -114,7 +164,7 @@
             <!-- Receipt reader status (26 Nov 2026 fix): nothing downloads
                  until a photo is picked. Gemini reads the bill first on the
                  live site; the on-device reader is only a fallback. -->
-            <p id="ocrReaderStatus" class="text-xs" style="color:var(--muted); margin:6px 0 0">Tap Take Photo or Upload from gallery. Photo lo, hum hisaab kar lenge, tum bas khao.</p>
+            <p id="ocrReaderStatus" class="text-xs" style="color:var(--muted); margin:6px 0 0">Tap Take Photo or Upload from gallery.</p>
           </div>
           <div style="display:flex; gap:8px; flex-wrap:wrap">
             <button id="cameraBtn" class="btn-primary text-xs" style="padding:10px 16px; border-radius:12px; cursor:pointer; display:inline-flex; align-items:center; gap:6px">Take Photo</button>
@@ -148,6 +198,18 @@
           </table>
         </div>
         <p id="emptyItemsNote" class="text-xs" style="color:var(--muted); margin:10px 0 0">No items yet. Kuch add karo, khali bill se pet nahi bharta.</p>
+        <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin-top:12px">
+          <label class="text-sm font-bold" for="taxRate">Tax</label>
+          <select id="taxRate" class="field" style="max-width:130px">
+            <option value="0">No tax</option>
+            <option value="5">GST 5%</option>
+            <option value="12">GST 12%</option>
+            <option value="18">GST 18%</option>
+          </select>
+          <label class="text-sm font-bold" for="tipAmount">Tip (₹)</label>
+          <input id="tipAmount" type="number" min="0" max="100000" value="0" class="field" style="max-width:110px">
+        </div>
+        <p class="text-xs" style="color:var(--muted); margin:6px 0 0">Tax and tip are added to the total by themselves.</p>
         <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:12px">
           <button id="addItemBtn" class="btn-secondary" style="padding:9px 16px; border-radius:12px; font-size:12px; font-weight:700; color:#86efac">+ Add an item</button>
           <button id="loadExampleBtn" class="btn-secondary" style="padding:9px 16px; border-radius:12px; font-size:12px; font-weight:700">Try example items</button>
@@ -163,6 +225,15 @@
            from your UPI ID saved in My Account, or from a QR photo you
            add here. Nothing is charged inside the app - friends pay in
            their own payment app. -->
+      <div id="voiceBox" style="border-top:1px solid rgba(255,255,255,.08); padding-top:22px; display:grid; gap:10px; order:5">
+        <label class="block text-sm font-bold">Voice note <span style="color:var(--muted); font-weight:400">(optional, up to 30 seconds)</span></label>
+        <div style="display:flex; gap:8px; flex-wrap:wrap">
+          <button id="voiceRecBtn" type="button" class="btn-secondary" style="padding:11px 16px; border-radius:12px; font-weight:700">Record voice note</button>
+          <button id="voiceStopBtn" type="button" class="btn-secondary hidden" style="padding:11px 16px; border-radius:12px; font-weight:700">Stop</button>
+          <button id="voiceDelBtn" type="button" class="btn-secondary hidden" style="padding:11px 16px; border-radius:12px; font-weight:700; color:#fca5a5">Delete note</button>
+        </div>
+        <audio id="voicePlayer" controls class="hidden" style="width:100%"></audio>
+      </div>
       <div id="getPaidSection" style="border-top:1px solid rgba(255,255,255,.08); padding-top:22px; display:grid; gap:12px; order:5">
         <label class="block text-sm font-bold">Get paid (skip if you want)</label>
         
@@ -189,6 +260,7 @@
           <div class="flex gap-2 row-wrap" style="display:flex; gap:8px">
             <input id="billShareUrl" readonly class="field" style="flex:1; font-size:12px; font-family:monospace">
             <button id="copyLinkBtn" class="btn-primary" style="padding:10px 18px; border-radius:12px; font-size:12px">Copy</button>
+            <a id="waShareBtn" class="btn-secondary" style="padding:10px 18px; border-radius:12px; font-size:12px; font-weight:700; text-decoration:none; text-align:center" target="_blank" rel="noopener">Share on WhatsApp</a>
           </div>
         </div>
       </div>
@@ -231,7 +303,7 @@
       </div>
       <div class="footer-bottom">
         <span>&copy; 2026 BillBaato. All rights reserved.</span>
-        <span><a href="privacy.html">Privacy Policy</a> &nbsp;&middot;&nbsp; <a href="terms.html">Terms and Conditions</a></span>
+        <span><a href="privacy.html">Privacy Policy</a> &nbsp;&middot;&nbsp; <a href="terms.html">Terms and Conditions</a> &nbsp;&middot;&nbsp; <a href="admin.html" style="font-size:11px; opacity:.6">Admin</a></span>
       </div>
     </div>
   </footer>
@@ -243,7 +315,7 @@
   <div id="photoSheet" class="photo-sheet hidden" role="dialog" aria-label="Add a bill photo">
     <div class="photo-sheet-box dark-card" style="padding:20px; display:grid; gap:10px">
       <p class="text-base font-extrabold" style="margin:0">Add a bill photo</p>
-      <p class="text-xs" style="color:var(--muted); margin:0">Photo lo, hum hisaab kar lenge, tum bas khao.</p>
+      <p class="text-xs" style="color:var(--muted); margin:0">Take a photo of the receipt, or upload one from your gallery.</p>
       <button id="sheetTakePhoto" type="button" class="btn-primary" style="padding:14px; border-radius:14px; font-size:16px">Take photo</button>
       <button id="sheetUploadPhoto" type="button" class="btn-secondary" style="padding:14px; border-radius:14px; font-size:16px; font-weight:700">Upload from gallery</button>
       <button id="sheetCancel" type="button" class="btn-secondary" style="padding:12px; border-radius:14px; font-size:14px; font-weight:700">Cancel</button>
@@ -265,7 +337,7 @@
 
   <script type="module">
     import { auth, db, onAuthStateChanged, signOut, doc, setDoc, serverTimestamp } from './firebase-config.js';
-    import { el, showMsg, hideMsg, validAmount, guestLoad, guestSave, guestBillId, loadGroups, computeSettlement, transferText, formatINR, upsertBill, CATEGORIES, categoryLabel, profileName, profilePhoto, profileInitial, storedProfile, loadHostPay, saveHostPay, qrCodeImageUrl, validUpiId } from './app-core.js';
+    import { el, showMsg, hideMsg, validAmount, guestLoad, guestSave, guestBillId, loadGroups, saveGroups, loadBills, computeSettlement, transferText, formatINR, upsertBill, CATEGORIES, categoryLabel, profileName, profilePhoto, profileInitial, storedProfile, loadHostPay, saveHostPay, qrCodeImageUrl, validUpiId, recordScan, decodeQrText, extractPaymentLink, saveAccountExtras, markPendingBill, clearPendingBill, loadFavs, toggleFav, isFav } from './app-core.js';
 
     // ---- Host avatar (20 Nov 2026): Google profile photo next to
     // "Welcome, …", same pattern as the Account page. Shows the SAVED
@@ -315,6 +387,20 @@
     // Guest mode starts EMPTY - no demo bill, no demo items, no ₹560 total.
     // The user adds their own items, or taps "Try example items".
     let items = [];
+    // Step 1 choice: which group (or no group) this bill is for.
+    let selectedGroupId = '';
+    let selectedGroupName = '';
+    // Host payment link read from the uploaded QR code (if any).
+    let savedHostPayLink = (loadHostPay().payLink || '');
+    // Receipt photo + voice note saved with the bill (small, shrunk).
+    let receiptPhotoData = '';
+    let voiceNoteData = '';
+    let voiceNoteMime = '';
+    // Tax and tip (added as bill lines on save, so splits stay right).
+    let taxRate = 0;
+    let tipAmount = 0;
+    // Unequal split amounts {name: amount}.
+    let unequalShares = {};
     // Which item is being edited right now (null = none). The Edit button
     // sets this; Save / Cancel / Delete clears it.
     let editingIndex = null;
@@ -341,6 +427,7 @@
 
     const modeEqualBtn = document.getElementById('modeEqualBtn');
     const modeItemBtn = document.getElementById('modeItemBtn');
+    const modeUnequalBtn = document.getElementById('modeUnequalBtn');
     const modeHint = document.getElementById('modeHint');
     // Splitting mode (20 Nov 2026 fix): the old setMode() only swapped the
     // two buttons' colours and NOTHING else changed on the page - no
@@ -353,18 +440,77 @@
       currentMode = mode;
       modeEqualBtn.className = mode === 'equal' ? 'btn-primary' : 'btn-secondary';
       modeItemBtn.className = mode === 'itemized' ? 'btn-primary' : 'btn-secondary';
+      if (modeUnequalBtn) modeUnequalBtn.className = mode === 'unequal' ? 'btn-primary' : 'btn-secondary';
       modeEqualBtn.setAttribute('aria-pressed', mode === 'equal' ? 'true' : 'false');
       modeItemBtn.setAttribute('aria-pressed', mode === 'itemized' ? 'true' : 'false');
+      if (modeUnequalBtn) modeUnequalBtn.setAttribute('aria-pressed', mode === 'unequal' ? 'true' : 'false');
       if (modeHint) {
         modeHint.textContent = mode === 'equal'
-          ? 'Split equally: everyone pays the same amount. Bill split ho gaya, dosti abhi bhi safe hai.'
-          : 'Pay for what you had: tick who had each item below. Jisne khaya, usne bhara.';
+          ? 'Split equally: everyone pays the same amount.'
+          : mode === 'unequal'
+            ? 'Unequal split: type how much each person pays below.'
+            : 'Pay for what you had: tick who had each item below.';
       }
-      [modeEqualBtn, modeItemBtn].forEach((b) => { b.style.padding = '14px'; b.style.borderRadius = '14px'; b.style.fontSize = '14px'; b.style.fontWeight = '700'; });
+      [modeEqualBtn, modeItemBtn, modeUnequalBtn].forEach((b) => { if (b) { b.style.padding = '14px'; b.style.borderRadius = '14px'; b.style.fontSize = '14px'; b.style.fontWeight = '700'; } });
+      document.getElementById('unequalBox').classList.toggle('hidden', mode !== 'unequal');
+      if (mode === 'unequal') renderUnequal();
       renderItems();
+    }
+    // Unequal split: one amount per person. Defaults to an equal share.
+    function renderUnequal() {
+      const box = document.getElementById('unequalList');
+      if (!box) return;
+      const names = getPeopleNames();
+      const total = items.reduce((a, it) => a + Number(it.price || 0), 0) + taxAndTipTotal();
+      box.textContent = '';
+      names.forEach((n) => {
+        const row = document.createElement('div');
+        row.style.cssText = 'display:flex; gap:8px; align-items:center';
+        const lab = el('span', n);
+        lab.style.cssText = 'flex:1; font-weight:700; font-size:14px';
+        const inp = document.createElement('input');
+        inp.type = 'number'; inp.min = '0'; inp.max = '1000000';
+        inp.value = unequalShares[n] !== undefined ? unequalShares[n] : Math.round((total / Math.max(1, names.length)) * 100) / 100;
+        inp.setAttribute('aria-label', 'Amount for ' + n);
+        inp.className = 'field';
+        inp.style.cssText = 'max-width:140px';
+        inp.addEventListener('input', () => {
+          unequalShares[n] = Number(inp.value || 0);
+          updateUnequalRemaining();
+          renderItems();
+        });
+        unequalShares[n] = Number(inp.value || 0);
+        row.append(lab, inp);
+        box.appendChild(row);
+      });
+      updateUnequalRemaining();
+    }
+    function updateUnequalRemaining() {
+      const total = items.reduce((a, it) => a + Number(it.price || 0), 0) + taxAndTipTotal();
+      const sum = Object.values(unequalShares).reduce((a, v) => a + Number(v || 0), 0);
+      const el2 = document.getElementById('unequalRemaining');
+      if (el2) el2.textContent = Math.abs(sum - total) < 0.01
+        ? 'Amounts add up to the total.'
+        : `Still to assign: ${formatINR(Math.max(0, total - sum))} (total ${formatINR(total)})`;
     }
     modeEqualBtn.addEventListener('click', () => setMode('equal'));
     modeItemBtn.addEventListener('click', () => setMode('itemized'));
+    if (modeUnequalBtn) modeUnequalBtn.addEventListener('click', () => setMode('unequal'));
+    // Tax and tip: added to the total by themselves.
+    function taxAndTipTotal() {
+      const sub = items.reduce((a, it) => a + Number(it.price || 0), 0);
+      const tax = Math.round(sub * (Number(taxRate || 0) / 100) * 100) / 100;
+      return tax + Math.max(0, Number(tipAmount || 0));
+    }
+    function taxAndTipLines() {
+      const sub = items.reduce((a, it) => a + Number(it.price || 0), 0);
+      const lines = [];
+      if (Number(taxRate || 0) > 0) lines.push({ name: `Tax (GST ${taxRate}%)`, price: Math.round(sub * (taxRate / 100) * 100) / 100, category: 'other' });
+      if (Number(tipAmount || 0) > 0) lines.push({ name: 'Tip', price: Math.round(Number(tipAmount) * 100) / 100, category: 'other' });
+      return lines;
+    }
+    document.getElementById('taxRate').addEventListener('change', (e) => { taxRate = Number(e.target.value || 0); renderItems(); });
+    document.getElementById('tipAmount').addEventListener('input', (e) => { tipAmount = Math.max(0, Number(e.target.value || 0)); renderItems(); });
 
     // ---- People: names (comma-separated), optional saved group, who paid ----
     function getPeopleNames() {
@@ -405,6 +551,7 @@
         const g = loadGroups().find((x) => x.id === pickId);
         if (g) {
           groupPicker.value = pickId;
+          selectedGroupId = g.id; selectedGroupName = g.name;
           document.getElementById('peopleNames').value = g.people.join(', ');
           showMsg(msgBox, `Group "${g.name}" loaded.`, 'ok');
         }
@@ -413,10 +560,11 @@
     groupPicker.addEventListener('change', () => {
       const g = loadGroups().find((x) => x.id === groupPicker.value);
       if (g) {
+        selectedGroupId = g.id; selectedGroupName = g.name;
         document.getElementById('peopleNames').value = g.people.join(', ');
         refreshPeopleUI();
         showMsg(msgBox, `Group "${g.name}" loaded.`, 'ok');
-      }
+      } else { selectedGroupId = ''; selectedGroupName = ''; }
     });
 
     // ---- How the host gets paid (Step 4, optional) ----
@@ -483,8 +631,21 @@
         canvas.getContext('2d').drawImage(bmp, 0, 0, canvas.width, canvas.height);
         hostQrData = canvas.toDataURL('image/jpeg', 0.65);
         saveHostPay({ upi: savedHostUpi, qr: hostQrData });
+        // Read the payment link out of the QR code, so friends get one
+        // big "Pay the bill" button instead of only a picture to scan.
+        try {
+          const text = await decodeQrText(hostQrData);
+          const link = extractPaymentLink(text);
+          if (link) {
+            savedHostPayLink = link;
+            saveHostPay({ payLink: link });
+            if (currentUser) saveAccountExtras(currentUser.uid, { qrPhoto: hostQrData, payLink: link });
+            showMsg(msgBox, 'QR photo added. Payment link found - your friends can pay with one tap.', 'ok');
+          } else {
+            showMsg(msgBox, 'Could not read this QR code. Try a clearer photo or type your UPI ID instead.', 'info');
+          }
+        } catch { /* decode failed - the photo itself still works */ }
         showHostQrPreview();
-        showMsg(msgBox, 'QR photo added. Your friends will see it on the bill page.', 'ok');
       } catch (err) {
         console.error('[BillBaato QR]', err);
         showMsg(msgBox, 'Could not read that photo. Try another one.');
@@ -493,25 +654,38 @@
 
     function currentBillDraft() {
       const names = getPeopleNames();
-      const total = items.reduce((s, it) => s + Number(it.price || 0), 0);
+      const extra = taxAndTipLines();
+      const allItems = items.map((it) => ({
+        name: it.name, price: it.price,
+        category: it.category || 'food',
+        claimedBy: currentMode === 'itemized' ? (it.claimedBy && it.claimedBy.length ? it.claimedBy : names) : names
+      })).concat(extra.map((x) => ({ ...x, claimedBy: names })));
+      const total = allItems.reduce((s, it) => s + Number(it.price || 0), 0);
       const paidBy = document.getElementById('paidBySelect').value || names[0];
       const people = names.map((n) => ({ name: n, paid: n === paidBy ? total : 0 }));
-      const claimedBy = names;
-      return {
+      const draft = {
         hostUid: currentUser ? currentUser.uid : 'guest',
         hostName: currentUser ? (currentUser.displayName || 'Host') : 'Guest Host',
         mode: currentMode,
         people,
-        items: items.map((it) => ({
-          name: it.name, price: it.price,
-          category: it.category || 'food',
-          claimedBy: currentMode === 'itemized' ? (it.claimedBy && it.claimedBy.length ? it.claimedBy : names) : names
-        })),
-        totalAmount: total, peopleCount: names.length,
+        items: allItems,
+        totalAmount: Math.round(total * 100) / 100, peopleCount: names.length,
         hostUpi: savedHostUpi,
         hostQr: hostQrData,
+        hostPayLink: savedHostPayLink || '',
+        groupId: selectedGroupId || '',
+        groupName: selectedGroupName || '',
+        receiptPhoto: receiptPhotoData || '',
+        voiceNote: voiceNoteData || '',
+        voiceNoteMime: voiceNoteMime || '',
         createdAt: new Date().toISOString(), settlements: {}
       };
+      if (currentMode === 'unequal') {
+        const shares = {};
+        names.forEach((n) => { shares[n] = Math.round(Number(unequalShares[n] || 0) * 100) / 100; });
+        draft.customShares = shares;
+      }
+      return draft;
     }
 
     function renderItems() {
@@ -659,6 +833,7 @@
           tbody.appendChild(trWho);
         }
       });
+      total += taxAndTipTotal();
       document.getElementById('displayTotal').textContent = formatINR(total);
       var _st = document.getElementById('stickyTotal'); if (_st) _st.textContent = formatINR(total);
       var _dt = document.getElementById('displayTotal'); _dt.classList.remove('total-pop'); void _dt.offsetWidth; _dt.classList.add('total-pop');
@@ -670,6 +845,9 @@
           // Pay for what you had: each person's own share, live from the picks.
           const { shares } = computeSettlement(currentBillDraft());
           hint.textContent = 'Pay for what you had - ' + names.map((n) => `${n} ${formatINR(shares[n] || 0)}`).join(' · ');
+        } else if (currentMode === 'unequal') {
+          const { shares } = computeSettlement(currentBillDraft());
+          hint.textContent = 'Unequal split - ' + names.map((n) => `${n} ${formatINR(shares[n] || 0)}`).join(' · ');
         } else {
           hint.textContent = `${formatINR(total)} split ${names.length} ways = ${formatINR(total / names.length)} each (equal split).`;
         }
@@ -688,7 +866,7 @@
         const { transfers } = computeSettlement(draft);
         preview.classList.remove('hidden');
         if (!transfers.length) {
-          previewList.appendChild(el('p', 'All settled. Nobody owes anyone. Dosti safe!', 'text-sm'));
+          previewList.appendChild(el('p', 'All settled. Nobody owes anyone.', 'text-sm'));
         } else {
           transfers.forEach((t) => {
             const row = document.createElement('div');
@@ -717,7 +895,7 @@
         { name: 'Fresh Lime Soda', price: 90, category: 'food' }
       ];
       renderItems();
-      showMsg(msgBox, 'Example items added. Ab inko apne hisaab se badlo, phir bill banao.', 'ok');
+      showMsg(msgBox, 'Example items added. Change them to match your bill.', 'ok');
     });
 
     // ---- Split by photo: read items off a receipt photo ----
@@ -1018,7 +1196,24 @@
       }
     }
 
+    async function saveReceiptPhoto(source) {
+      // Keep a small copy of the receipt photo with the bill, so History
+      // can show it later. Max 480px, JPEG - small enough to save.
+      try {
+        if (!(source instanceof Blob)) return;
+        const bmp = await createImageBitmap(source);
+        const max = 480;
+        const scale = Math.min(1, max / Math.max(bmp.width, bmp.height));
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.max(1, Math.round(bmp.width * scale));
+        canvas.height = Math.max(1, Math.round(bmp.height * scale));
+        canvas.getContext('2d').drawImage(bmp, 0, 0, canvas.width, canvas.height);
+        receiptPhotoData = canvas.toDataURL('image/jpeg', 0.6);
+      } catch { /* photo save failed - scanning still goes ahead */ }
+    }
+
     async function runOcr(source, sourceName) {
+      saveReceiptPhoto(source);
       const loader = document.getElementById('ocrLoader');
       const scanPreview = document.getElementById('scanPreview');
       let previewUrl = null;
@@ -1042,8 +1237,9 @@
         if (geminiItems && geminiItems.length) {
           items = geminiItems.slice(0, 100);
           renderItems();
+          recordScan(true);
           ocrReaderStatus('Bill read. Check the items below.');
-          showMsg(msgBox, `${geminiItems.length} item(s) read from the receipt. Check kar lo, phir bill banao.`, 'ok');
+          showMsg(msgBox, `${geminiItems.length} item(s) read from the receipt. Check the items, then make the bill.`, 'ok');
           return;
         }
         // Gemini did not read it (no key on a preview, or a limit/error).
@@ -1097,11 +1293,14 @@
         if (detected.length) {
           items = detected.slice(0, 100);
           renderItems();
-          showMsg(msgBox, `${detected.length} item(s) read from the receipt. Check kar lo, phir bill banao.`, 'ok');
+          recordScan(true);
+          showMsg(msgBox, `${detected.length} item(s) read from the receipt. Check the items, then make the bill.`, 'ok');
         } else {
+          recordScan(false);
           showMsg(msgBox, 'No items found on the receipt. Try a clearer photo, or add items by hand.', 'info');
         }
       } catch (err) {
+        recordScan(false);
         console.error('[BillBaato OCR]', err);
         if (err && err.message === 'ocr-scan-timeout') {
           showMsg(msgBox, 'Reading the receipt is taking too long on this connection. Try a clearer, closer photo - or add items by hand.');
@@ -1228,18 +1427,20 @@
         const shareUrl = `${window.location.origin}${window.location.pathname.replace('host.html', '')}bill.html?billId=${id}`;
         document.getElementById('billShareUrl').value = shareUrl;
         document.getElementById('shareBox').classList.remove('hidden');
-        showMsg(msgBox, 'Saved on this phone only. Share the link - your friends can see it without signing in. Guest ho to kya hua, bill to banta hai.', 'ok');
+        showMsg(msgBox, 'Saved on this phone only. Share the link - your friends can see it without signing in.', 'ok');
         return;
       }
 
       try {
         const bill = { ...billData, updatedAt: serverTimestamp() };
         await setDoc(doc(db, 'bills', currentBillId), bill);
+        clearPendingBill(currentBillId);
         upsertBill({ ...billData, id: currentBillId, updatedAt: new Date().toISOString() }); // history (this device)
         const shareUrl = `${window.location.origin}${window.location.pathname.replace('host.html', '')}bill.html?billId=${currentBillId}`;
         document.getElementById('billShareUrl').value = shareUrl;
+        document.getElementById('waShareBtn').href = `https://wa.me/?text=${encodeURIComponent(`BillBaato bill - ${formatINR(billData.totalAmount)} total. See what you owe and pay here: ${shareUrl}`)}`;
         document.getElementById('shareBox').classList.remove('hidden');
-        showMsg(msgBox, 'Bill saved! Share the link - ab hisaab clear hai, dosti safe hai.', 'ok');
+        showMsg(msgBox, 'Bill saved! Share the link with your friends.', 'ok');
       } catch (err) {
         console.error('[BillBaato save]', err);
         // Cloud save failed - on Krishna's project the Firestore rules in
@@ -1257,10 +1458,12 @@
         data.bills.push(localBill);
         guestSave(data);
         upsertBill(localBill); // history (this device)
+        markPendingBill(currentBillId);
         const shareUrl = `${window.location.origin}${window.location.pathname.replace('host.html', '')}bill.html?billId=${id}`;
         document.getElementById('billShareUrl').value = shareUrl;
+        document.getElementById('waShareBtn').href = `https://wa.me/?text=${encodeURIComponent(`BillBaato bill - ${formatINR(billData.totalAmount)} total. See what you owe and pay here: ${shareUrl}`)}`;
         document.getElementById('shareBox').classList.remove('hidden');
-        showMsg(msgBox, 'Online saving is not switched on, so this bill is saved on this phone only. The link above opens the bill on this phone. Share it again after online saving is switched on, so it opens on your friends’ phones too.', 'info');
+        showMsg(msgBox, 'Saved on this phone. It will upload when the internet is back.', 'info');
       }
     });
 
@@ -1270,6 +1473,286 @@
         showMsg(msgBox, 'Link copied!', 'ok');
       } catch { showMsg(msgBox, 'Copy the link by hand - your phone blocked the copy button.'); }
     });
+
+    // ---- Step 1: Who is splitting? ----
+    // The bill form stays hidden until a group (or Just us) is picked.
+    // Coming from Groups ("Use for a bill") or "Split again" already
+    // picks the people, so Step 1 is skipped for those.
+    const stepWho = document.getElementById('stepWho');
+    const hostTotalSection = document.getElementById('hostTotalSection');
+    const hostMainCard = document.getElementById('hostMainCard');
+    function showHostMain() {
+      stepWho.classList.add('hidden');
+      hostTotalSection.classList.remove('hidden');
+      hostMainCard.classList.remove('hidden');
+    }
+    function showStepWho() {
+      stepWho.classList.remove('hidden');
+      hostTotalSection.classList.add('hidden');
+      hostMainCard.classList.add('hidden');
+    }
+    function renderGroupOptions() {
+      const box = document.getElementById('groupOptions');
+      const groups = loadGroups();
+      const favs = loadFavs();
+      groups.sort((a, b) => (favs.groups.includes(b.id) ? 1 : 0) - (favs.groups.includes(a.id) ? 1 : 0));
+      box.textContent = '';
+      document.getElementById('noGroupsNote').classList.toggle('hidden', groups.length > 0);
+      groups.forEach((g) => {
+        const row = document.createElement('div');
+        row.style.cssText = 'display:flex; gap:8px; align-items:center';
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'btn-secondary';
+        b.style.cssText = 'flex:1; padding:14px; border-radius:14px; font-size:15px; font-weight:700; text-align:left';
+        b.textContent = `${g.name} (${(g.people || []).length} people)`;
+        b.addEventListener('click', () => pickGroup(g));
+        const star = document.createElement('button');
+        star.type = 'button';
+        star.className = 'btn-secondary';
+        star.setAttribute('aria-label', 'Star ' + g.name);
+        star.style.cssText = 'padding:12px 14px; border-radius:12px; font-size:16px; font-weight:800';
+        star.textContent = isFav('groups', g.id) ? '★' : '☆';
+        star.addEventListener('click', () => {
+          toggleFav('groups', g.id);
+          renderGroupOptions();
+        });
+        row.append(b, star);
+        box.appendChild(row);
+      });
+      const noBtn = document.createElement('button');
+      noBtn.type = 'button';
+      noBtn.className = 'btn-secondary';
+      noBtn.style.cssText = 'padding:14px; border-radius:14px; font-size:15px; font-weight:700; text-align:left';
+      noBtn.textContent = 'No group / Just us';
+      noBtn.addEventListener('click', () => {
+        document.getElementById('justUsBox').classList.remove('hidden');
+        document.getElementById('createGroupForm').classList.add('hidden');
+        renderJustUsCounts();
+      });
+      box.appendChild(noBtn);
+    }
+    function pickGroup(g) {
+      selectedGroupId = g.id; selectedGroupName = g.name;
+      groupPicker.value = g.id;
+      document.getElementById('peopleNames').value = (g.people || []).join(', ');
+      document.getElementById('whoSelected').textContent = `Bill for: ${g.name}`;
+      document.getElementById('whoSelected').classList.remove('hidden');
+      document.getElementById('changeWhoBtn').classList.remove('hidden');
+      refreshPeopleUI();
+      showHostMain();
+    }
+    // Create a group right here: name, then people one by one, Save.
+    let newGroupPeople = [];
+    function renderNewGroupPeople() {
+      const box = document.getElementById('newGroupPeople');
+      box.textContent = '';
+      newGroupPeople.forEach((n, i) => {
+        const chip = el('span', n);
+        chip.style.cssText = 'padding:6px 10px; border-radius:999px; background:rgba(34,197,94,.15); font-size:13px; font-weight:700; cursor:pointer';
+        chip.title = 'Tap to remove';
+        chip.addEventListener('click', () => { newGroupPeople.splice(i, 1); renderNewGroupPeople(); });
+        box.appendChild(chip);
+      });
+    }
+    document.getElementById('createGroupBtn').addEventListener('click', () => {
+      document.getElementById('createGroupForm').classList.remove('hidden');
+      document.getElementById('justUsBox').classList.add('hidden');
+      document.getElementById('newGroupName').focus();
+    });
+    document.getElementById('cancelNewGroupBtn').addEventListener('click', () => {
+      document.getElementById('createGroupForm').classList.add('hidden');
+      newGroupPeople = []; renderNewGroupPeople();
+    });
+    document.getElementById('newGroupAddPersonBtn').addEventListener('click', () => {
+      const inp = document.getElementById('newGroupPerson');
+      const n = inp.value.trim().slice(0, 40);
+      if (n.length < 2) { showMsg(msgBox, 'Type a name (at least 2 letters).'); return; }
+      if (!newGroupPeople.includes(n)) newGroupPeople.push(n);
+      inp.value = ''; inp.focus();
+      renderNewGroupPeople();
+    });
+    document.getElementById('saveNewGroupBtn').addEventListener('click', () => {
+      const name = document.getElementById('newGroupName').value.trim();
+      if (name.length < 2) { showMsg(msgBox, 'Type a group name (at least 2 letters).'); return; }
+      if (newGroupPeople.length < 2) { showMsg(msgBox, 'Add at least 2 people to the group.'); return; }
+      const groups = loadGroups();
+      const g = { id: 'grp_' + Math.random().toString(36).slice(2, 9), name, people: [...newGroupPeople], createdAt: new Date().toISOString() };
+      groups.unshift(g);
+      saveGroups(groups);
+      newGroupPeople = []; renderNewGroupPeople();
+      document.getElementById('newGroupName').value = '';
+      document.getElementById('createGroupForm').classList.add('hidden');
+      // Rebuild the group dropdown + options, then select the new group.
+      groupPicker.textContent = '';
+      const o0 = document.createElement('option'); o0.value = ''; o0.textContent = 'No saved group';
+      groupPicker.appendChild(o0);
+      loadGroups().forEach((x) => {
+        const o = document.createElement('option');
+        o.value = x.id; o.textContent = `${x.name} (${x.people.length})`;
+        groupPicker.appendChild(o);
+      });
+      renderGroupOptions();
+      pickGroup(g);
+      showMsg(msgBox, `Group "${name}" saved.`, 'ok');
+    });
+    // Just us: pick how many people, type their names, Continue.
+    let justUsCount = 2;
+    function renderJustUsCounts() {
+      const box = document.getElementById('justUsCounts');
+      box.textContent = '';
+      [2, 3, 4, 5].forEach((n) => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = n === justUsCount ? 'btn-primary' : 'btn-secondary';
+        b.style.cssText = 'padding:12px 18px; border-radius:12px; font-size:15px; font-weight:700';
+        b.textContent = n === 5 ? '5+' : String(n);
+        b.addEventListener('click', () => { justUsCount = n; renderJustUsCounts(); renderJustUsNames(); });
+        box.appendChild(b);
+      });
+      renderJustUsNames();
+    }
+    function renderJustUsNames() {
+      const box = document.getElementById('justUsNames');
+      box.textContent = '';
+      for (let i = 0; i < justUsCount; i++) {
+        const inp = document.createElement('input');
+        inp.type = 'text'; inp.maxLength = 40;
+        inp.placeholder = `Person ${i + 1} name`;
+        inp.className = 'field';
+        inp.id = `justUsName${i}`;
+        box.appendChild(inp);
+      }
+    }
+    document.getElementById('justUsBtn').addEventListener('click', () => {
+      document.getElementById('justUsBox').classList.remove('hidden');
+      document.getElementById('createGroupForm').classList.add('hidden');
+      renderJustUsCounts();
+    });
+    document.getElementById('justUsContinueBtn').addEventListener('click', () => {
+      const names = [];
+      for (let i = 0; i < justUsCount; i++) {
+        const v = (document.getElementById(`justUsName${i}`) || {}).value || '';
+        if (v.trim()) names.push(v.trim().slice(0, 40));
+      }
+      if (names.length < 2) { showMsg(msgBox, 'Type at least 2 names.'); return; }
+      selectedGroupId = ''; selectedGroupName = '';
+      groupPicker.value = '';
+      document.getElementById('peopleNames').value = names.join(', ');
+      document.getElementById('whoSelected').textContent = `Bill for: ${names.join(', ')}`;
+      document.getElementById('whoSelected').classList.remove('hidden');
+      document.getElementById('changeWhoBtn').classList.remove('hidden');
+      refreshPeopleUI();
+      showHostMain();
+    });
+    document.getElementById('changeWhoBtn').addEventListener('click', () => {
+      document.getElementById('whoSelected').classList.add('hidden');
+      document.getElementById('changeWhoBtn').classList.add('hidden');
+      renderGroupOptions();
+      showStepWho();
+    });
+    // Step 2 extra buttons: upload a photo, or use a past bill again.
+    document.getElementById('topUploadBtn').addEventListener('click', () => { hideMsg(msgBox); document.getElementById('receiptUploader').click(); });
+    document.getElementById('topPastBtn').addEventListener('click', () => {
+      const box = document.getElementById('pastBillBox');
+      const list = document.getElementById('pastBillList');
+      list.textContent = '';
+      const past = loadBills().slice().sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0)).slice(0, 5);
+      if (!past.length) {
+        list.appendChild(el('p', 'No past bills yet on this phone.', 'text-sm'));
+      } else {
+        past.forEach((b) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'btn-secondary';
+          btn.style.cssText = 'padding:13px; border-radius:14px; font-size:14px; font-weight:700; text-align:left';
+          btn.textContent = `${formatINR(b.totalAmount || 0)} - ${(b.people || []).map((p) => p.name).join(', ')} (${(b.createdAt || '').slice(0, 10)})`;
+          btn.addEventListener('click', () => {
+            items = (b.items || []).filter((it) => it.name !== 'Tax (GST 5%)' && it.name !== 'Tax (GST 12%)' && it.name !== 'Tax (GST 18%)' && it.name !== 'Tip').map((it) => ({ name: it.name, price: it.price, category: it.category || 'food', claimedBy: (b.people || []).map((p) => p.name) }));
+            document.getElementById('peopleNames').value = (b.people || []).map((p) => p.name).join(', ');
+            if (b.groupId) { selectedGroupId = b.groupId; selectedGroupName = b.groupName || ''; groupPicker.value = b.groupId; }
+            if (b.mode) setMode(b.mode === 'unequal' ? 'equal' : b.mode);
+            box.classList.add('hidden');
+            refreshPeopleUI();
+            showMsg(msgBox, 'Past bill loaded. Change anything, then make the link.', 'ok');
+          });
+          list.appendChild(btn);
+        });
+      }
+      box.classList.remove('hidden');
+    });
+    // Voice note: record up to 30 seconds, saved with the bill.
+    let voiceRecorder = null, voiceChunks = [], voiceTimer = null;
+    const voiceRecBtn = document.getElementById('voiceRecBtn');
+    const voiceStopBtn = document.getElementById('voiceStopBtn');
+    const voiceDelBtn = document.getElementById('voiceDelBtn');
+    const voicePlayer = document.getElementById('voicePlayer');
+    voiceRecBtn.addEventListener('click', async () => {
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        voiceChunks = [];
+        voiceRecorder = new MediaRecorder(stream);
+        voiceRecorder.ondataavailable = (e) => { if (e.data.size) voiceChunks.push(e.data); };
+        voiceRecorder.onstop = async () => {
+          stream.getTracks().forEach((t) => t.stop());
+          const blob = new Blob(voiceChunks, { type: voiceRecorder.mimeType || 'audio/webm' });
+          voiceNoteMime = blob.type || 'audio/webm';
+          voiceNoteData = await new Promise((res) => {
+            const r = new FileReader();
+            r.onload = () => res(String(r.result || ''));
+            r.readAsDataURL(blob);
+          });
+          voicePlayer.src = voiceNoteData;
+          voicePlayer.classList.remove('hidden');
+          voiceDelBtn.classList.remove('hidden');
+          showMsg(msgBox, 'Voice note added to this bill.', 'ok');
+        };
+        voiceRecorder.start();
+        voiceRecBtn.classList.add('hidden');
+        voiceStopBtn.classList.remove('hidden');
+        voiceRecBtn.textContent = 'Recording…';
+        voiceTimer = setTimeout(() => voiceStopBtn.click(), 30000);
+      } catch {
+        showMsg(msgBox, 'Could not use the microphone. Check the browser permission and try again.');
+      }
+    });
+    voiceStopBtn.addEventListener('click', () => {
+      clearTimeout(voiceTimer);
+      if (voiceRecorder && voiceRecorder.state !== 'inactive') voiceRecorder.stop();
+      voiceStopBtn.classList.add('hidden');
+      voiceRecBtn.classList.remove('hidden');
+      voiceRecBtn.textContent = 'Record voice note';
+    });
+    voiceDelBtn.addEventListener('click', () => {
+      voiceNoteData = ''; voiceNoteMime = '';
+      voicePlayer.removeAttribute('src');
+      voicePlayer.classList.add('hidden');
+      voiceDelBtn.classList.add('hidden');
+    });
+    // Split again: a past bill from Home pre-fills people + items.
+    try {
+      const again = sessionStorage.getItem('bb_split_again');
+      if (again) {
+        sessionStorage.removeItem('bb_split_again');
+        const b = JSON.parse(again);
+        items = (b.items || []).map((it) => ({ name: it.name, price: it.price, category: it.category || 'food', claimedBy: (b.people || []).map((p) => p.name) }));
+        document.getElementById('peopleNames').value = (b.people || []).map((p) => p.name).join(', ');
+        if (b.groupId) { selectedGroupId = b.groupId; selectedGroupName = b.groupName || ''; groupPicker.value = b.groupId; }
+        document.getElementById('whoSelected').textContent = `Bill for: ${(b.people || []).map((p) => p.name).join(', ')}`;
+        document.getElementById('whoSelected').classList.remove('hidden');
+        document.getElementById('changeWhoBtn').classList.remove('hidden');
+        showHostMain();
+        refreshPeopleUI();
+      } else if (groupPicker.value) {
+        // Coming from Groups - the group code above already filled the
+        // names, so skip Step 1 too.
+        document.getElementById('whoSelected').textContent = `Bill for: ${selectedGroupName || groupPicker.options[groupPicker.selectedIndex].textContent}`;
+        document.getElementById('whoSelected').classList.remove('hidden');
+        showHostMain();
+      } else {
+        renderGroupOptions();
+      }
+    } catch (e) { renderGroupOptions(); }
 
     refreshPeopleUI();
   </script>

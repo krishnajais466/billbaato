@@ -31,7 +31,8 @@ import {
   collection, 
   onSnapshot, 
   getDocs, 
-  serverTimestamp 
+  serverTimestamp,
+  increment
 } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 import { getFunctions, httpsCallable } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-functions.js";
 
@@ -103,5 +104,6 @@ export {
   onSnapshot,
   getDocs,
   serverTimestamp,
+  increment,
   httpsCallable
 };

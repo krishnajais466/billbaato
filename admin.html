@@ -3,11 +3,15 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://www.gstatic.com https://cdn.jsdelivr.net https://www.google.com https://www.recaptcha.net 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; connect-src 'self' https://*.googleapis.com https://*.firebaseio.com https://*.firebaseapp.com wss://*.firebaseio.com; img-src 'self' data:; frame-src 'self' https://*.firebaseapp.com https://www.google.com https://www.recaptcha.net;">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://www.gstatic.com https://cdn.jsdelivr.net https://www.google.com https://www.recaptcha.net 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; connect-src 'self' https://*.googleapis.com https://*.firebaseio.com https://*.firebaseapp.com https://cdn.jsdelivr.net wss://*.firebaseio.com; img-src 'self' data:; frame-src 'self' https://*.firebaseapp.com https://www.google.com https://www.recaptcha.net;">
   <title>BillBaato - Admin</title>
   <meta name="description" content="BillBaato admin console.">
   <link rel="icon" type="image/svg+xml" href="favicon.svg">
   <link rel="stylesheet" href="style.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Inter:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+  <script defer src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
 </head>
 <body>
   <script>
@@ -20,59 +24,194 @@
   <nav class="topnav rise" aria-label="Main navigation"><a href="index.html" class="nav-brand"><span class="nav-brand-mark">&#8377;</span> BillBaato</a> <div class="nav-links" id="navLinks"><a href="index.html">Home</a> <a href="host.html">Host a Bill</a> <a href="groups.html">Groups</a> <a href="history.html">History</a> <a href="summary.html">This Month</a> <a href="account.html">My Account</a> <a href="login.html" class="nav-signin" id="navSignInLink">Sign in</a><button type="button" class="nav-signout" id="navSignOutLink" hidden>Sign out</button></div> <button id="themeToggle" type="button">Dark mode</button> <button id="navToggle" class="nav-toggle" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="mobileMenu"><span></span><span></span><span></span></button></nav>
 <div class="mobile-menu" id="mobileMenu"><a href="index.html">Home</a><a href="host.html">Host a Bill</a><a href="groups.html">Groups</a><a href="history.html">History</a><a href="summary.html">This Month</a><a href="account.html">My Account</a><a href="login.html" class="mobile-signin" id="mobileSignInLink">Sign in</a><button type="button" class="mobile-signout" id="navSignOut" hidden>Sign out</button></div>
 <script src="nav.js"></script>
-<script src="protect.js"></script>
 <script src="cursor.js"></script>
+<script src="skeleton.js"></script>
+<script src="scroll-reveal.js" defer></script>
 <script type="module" src="nav-auth.js"></script>
 
-  <div class="relative z-10 max-w-5xl mx-auto p-6 sm:p-12 stack" style="display:grid; gap:20px">
-    <div class="dark-card rise app-header" style="display:flex; justify-content:space-between; align-items:center; padding:22px">
+  <main class="relative z-10 page-wrap" style="max-width:1080px; margin:0 auto; padding:16px; display:grid; gap:16px">
+    <header class="dark-card rise" style="padding:22px; display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap">
       <div>
-        <h1 class="text-xl font-extrabold" style="margin:0">Admin - all bills</h1>
-        <p class="text-xs" style="color:var(--muted); margin:4px 0 0">See all bills and who has paid.</p>
+        <span class="text-xs font-bold uppercase" style="letter-spacing:.15em; color:var(--green)">Admin</span>
+        <h1 class="text-2xl font-extrabold" style="margin:2px 0 0">Admin dashboard</h1>
+        <p class="text-sm" style="color:var(--muted); margin:4px 0 0">Bills, users, money and site health, in one place.</p>
       </div>
-      <div class="coin-stage" style="width:64px; height:64px; margin:0">
-        <canvas id="coinCanvas" class="coin-canvas" style="width:64px; height:64px"></canvas>
-      </div>
-      <a href="host.html" class="btn-secondary" style="padding:9px 14px; border-radius:12px; font-size:12px; font-weight:700; text-decoration:none">Back to Host</a>
-    </div>
+      <a href="index.html" class="btn-secondary" style="padding:9px 14px; border-radius:12px; font-size:12px; font-weight:700; text-decoration:none">Back to Home</a>
+    </header>
 
     <div id="adminMsg" class="msg msg-error hidden" role="alert"></div>
 
-    <div id="adminGate" class="dark-card rise rise-1" style="padding:24px; display:grid; gap:12px">
-      <p class="text-sm" style="margin:0">Only admins can open this page. Sign in with an admin account.</p>
-      <button id="checkAdminBtn" class="btn-primary" style="padding:13px; border-radius:14px">Check if I am an admin</button>
-    </div>
+    <!-- Admin login: Google or email + password. Only the two owner
+         emails can enter. Anyone else sees "Not allowed". -->
+    <section id="adminGate" class="dark-card rise rise-1" style="padding:24px; display:grid; gap:12px">
+      <h2 class="text-base font-extrabold" style="margin:0">Admin sign in</h2>
+      <p class="text-sm" style="color:var(--muted); margin:0">Only the owner can open this page.</p>
+      <button id="adminGoogleBtn" class="w-full" style="background:#fff; color:#1f2937; border:1px solid #e5e7eb; padding:13px; border-radius:14px; font-weight:700; cursor:pointer">Sign in with Google</button>
+      <input id="adminEmail" type="email" inputmode="email" autocomplete="email" placeholder="Email address" class="field">
+      <div class="pw-wrap">
+        <input id="adminPassword" type="password" autocomplete="current-password" placeholder="Password" class="field">
+        <button id="adminPwToggle" type="button" class="pw-toggle" aria-label="Show password">Show</button>
+      </div>
+      <p class="text-xs" style="color:var(--muted); margin:0">Password must be at least 6 characters.</p>
+      <button id="adminEmailBtn" class="btn-primary" style="padding:13px; border-radius:14px">Sign in</button>
+    </section>
 
-    <div id="adminContent" class="hidden stack" style="display:grid; gap:16px">
-      <div class="admin-stats" style="display:grid; grid-template-columns:repeat(3, 1fr); gap:16px">
-        <div class="dark-card" style="padding:20px">
-          <p class="text-xs uppercase" style="color:var(--muted); font-weight:700; margin:0">Total bills</p>
-          <h3 id="statTotalBills" class="text-2xl font-extrabold" style="margin:6px 0 0">0</h3>
+    <!-- Dashboard, shown only after the email check passes. -->
+    <div id="adminContent" class="hidden" style="display:grid; gap:16px">
+      <nav class="admin-menu" aria-label="Admin sections">
+        <button type="button" data-section="dashboard" class="active">Dashboard</button>
+        <button type="button" data-section="bills">Bills</button>
+        <button type="button" data-section="users">Users</button>
+        <button type="button" data-section="groups">Groups</button>
+        <button type="button" data-section="money">Money</button>
+        <button type="button" data-section="scan">Scan Health</button>
+        <button type="button" data-section="announcements">Announcements</button>
+        <button type="button" data-section="analytics">Analytics</button>
+        <button type="button" data-section="backup">Backup / Export</button>
+        <button type="button" data-section="settings">Settings</button>
+      </nav>
+
+      <!-- DASHBOARD -->
+      <section class="admin-section" id="sec-dashboard" style="display:grid; gap:16px">
+        <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(150px, 1fr)); gap:12px">
+          <div class="dark-card" style="padding:20px"><p class="text-xs uppercase" style="color:var(--muted); font-weight:700; margin:0">Total bills</p><h3 id="statTotalBills" class="text-2xl font-extrabold" style="margin:6px 0 0">0</h3></div>
+          <div class="dark-card" style="padding:20px"><p class="text-xs uppercase" style="color:var(--muted); font-weight:700; margin:0">Total users</p><h3 id="statTotalUsers" class="text-2xl font-extrabold" style="margin:6px 0 0">0</h3></div>
+          <div class="dark-card" style="padding:20px"><p class="text-xs uppercase" style="color:var(--muted); font-weight:700; margin:0">Total amount split</p><h3 id="statTotalSplit" class="text-2xl font-extrabold" style="margin:6px 0 0">₹0</h3></div>
+          <div class="dark-card" style="padding:20px"><p class="text-xs uppercase" style="color:var(--muted); font-weight:700; margin:0">Settled vs unpaid</p><h3 id="statSettled" class="text-2xl font-extrabold" style="margin:6px 0 0">0 / 0</h3></div>
+          <div class="dark-card" style="padding:20px"><p class="text-xs uppercase" style="color:var(--muted); font-weight:700; margin:0">Bills this month</p><h3 id="statMonthBills" class="text-2xl font-extrabold" style="margin:6px 0 0">0</h3></div>
         </div>
-        <div class="dark-card" style="padding:20px">
-          <p class="text-xs uppercase" style="color:var(--muted); font-weight:700; margin:0">Total money</p>
-          <h3 id="statTotalVolume" class="text-2xl font-extrabold" style="margin:6px 0 0">₹0</h3>
+        <div class="dark-card" style="padding:24px; display:grid; gap:10px">
+          <h2 class="text-base font-extrabold" style="margin:0">Website health</h2>
+          <div id="healthList" style="display:grid; gap:6px" class="text-sm"></div>
         </div>
-        <div class="dark-card" style="padding:20px">
-          <p class="text-xs uppercase" style="color:var(--muted); font-weight:700; margin:0">Total items</p>
-          <h3 id="statTotalItems" class="text-2xl font-extrabold" style="margin:6px 0 0">0</h3>
+        <div class="dark-card" style="padding:24px; display:grid; gap:10px">
+          <h2 class="text-base font-extrabold" style="margin:0">Quick actions</h2>
+          <div style="display:flex; gap:8px; flex-wrap:wrap">
+            <a href="host.html" class="btn-primary" style="padding:10px 16px; border-radius:12px; font-size:13px; text-decoration:none">Make a bill</a>
+            <a href="groups.html" class="btn-secondary" style="padding:10px 16px; border-radius:12px; font-size:13px; font-weight:700; text-decoration:none">Open Groups</a>
+            <a href="history.html" class="btn-secondary" style="padding:10px 16px; border-radius:12px; font-size:13px; font-weight:700; text-decoration:none">Open History</a>
+            <a href="summary.html" class="btn-secondary" style="padding:10px 16px; border-radius:12px; font-size:13px; font-weight:700; text-decoration:none">Open Summary</a>
+            <a href="account.html" class="btn-secondary" style="padding:10px 16px; border-radius:12px; font-size:13px; font-weight:700; text-decoration:none">Open Account</a>
+          </div>
         </div>
-      </div>
-      <div class="dark-card table-scroll" style="overflow-x:auto">
-        <table style="width:100%; text-align:left; font-size:14px; border-collapse:collapse">
-          <thead style="background:rgba(255,255,255,.05); font-size:12px; color:var(--muted)">
-            <tr><th style="padding:14px">Bill</th><th style="padding:14px">Host</th><th style="padding:14px">Mode</th><th style="padding:14px">Total</th><th style="padding:14px">Items</th><th style="padding:14px">People</th></tr>
-          </thead>
-          <tbody id="adminBillsTable"></tbody>
-        </table>
-      </div>
+      </section>
+
+      <!-- BILLS -->
+      <section class="admin-section hidden" id="sec-bills" style="display:grid; gap:12px">
+        <input id="billSearch" type="search" class="field" placeholder="Search bills by name or amount" autocomplete="off">
+        <p id="billsNote" class="text-xs hidden" style="color:var(--muted); margin:0"></p>
+        <div id="billsList" style="display:grid; gap:12px"></div>
+        <div class="dark-card" style="padding:24px; display:grid; gap:10px">
+          <h2 class="text-base font-extrabold" style="margin:0">Failed payments</h2>
+          <p class="text-xs" style="color:var(--muted); margin:0">Bills older than a day where someone still has not paid.</p>
+          <div id="failedList" style="display:grid; gap:8px"></div>
+        </div>
+      </section>
+
+      <!-- USERS -->
+      <section class="admin-section hidden" id="sec-users" style="display:grid; gap:12px">
+        <input id="userSearch" type="search" class="field" placeholder="Search users by name or email" autocomplete="off">
+        <p id="usersNote" class="text-xs hidden" style="color:var(--muted); margin:0"></p>
+        <div id="usersList" style="display:grid; gap:12px"></div>
+      </section>
+
+      <!-- GROUPS -->
+      <section class="admin-section hidden" id="sec-groups" style="display:grid; gap:12px">
+        <input id="groupSearch" type="search" class="field" placeholder="Search groups by name" autocomplete="off">
+        <div id="groupsList" style="display:grid; gap:12px"></div>
+        <div class="dark-card" style="padding:24px; display:grid; gap:10px">
+          <h2 class="text-base font-extrabold" style="margin:0">Top groups</h2>
+          <p class="text-xs" style="color:var(--muted); margin:0">Which groups make the most bills.</p>
+          <div id="topGroupsList" style="display:grid; gap:8px"></div>
+        </div>
+      </section>
+
+      <!-- MONEY -->
+      <section class="admin-section hidden" id="sec-money" style="display:grid; gap:12px">
+        <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(150px, 1fr)); gap:12px">
+          <div class="dark-card" style="padding:20px"><p class="text-xs uppercase" style="color:var(--muted); font-weight:700; margin:0">Split this week</p><h3 id="moneyWeek" class="text-2xl font-extrabold" style="margin:6px 0 0">₹0</h3></div>
+          <div class="dark-card" style="padding:20px"><p class="text-xs uppercase" style="color:var(--muted); font-weight:700; margin:0">Split this month</p><h3 id="moneyMonth" class="text-2xl font-extrabold" style="margin:6px 0 0">₹0</h3></div>
+          <div class="dark-card" style="padding:20px"><p class="text-xs uppercase" style="color:var(--muted); font-weight:700; margin:0">Most active group</p><h3 id="moneyTopGroup" class="text-2xl font-extrabold" style="margin:6px 0 0">-</h3></div>
+        </div>
+      </section>
+
+      <!-- SCAN HEALTH -->
+      <section class="admin-section hidden" id="sec-scan" style="display:grid; gap:12px">
+        <div class="dark-card" style="padding:24px; display:grid; gap:10px">
+          <h2 class="text-base font-extrabold" style="margin:0">Receipt scan health</h2>
+          <p class="text-sm" style="margin:0">Scans that worked: <strong id="scanOk">0</strong></p>
+          <p class="text-sm" style="margin:0">Scans that failed: <strong id="scanFail">0</strong></p>
+          <p class="text-sm" style="margin:0" id="scanLast">No scans yet.</p>
+          <p class="text-xs" style="color:var(--muted); margin:0">If failures keep rising, the receipt scan service may be down.</p>
+        </div>
+      </section>
+
+      <!-- ANNOUNCEMENTS -->
+      <section class="admin-section hidden" id="sec-announcements" style="display:grid; gap:12px">
+        <div class="dark-card" style="padding:24px; display:grid; gap:12px">
+          <h2 class="text-base font-extrabold" style="margin:0">Announcement on the home page</h2>
+          <p class="text-sm" style="color:var(--muted); margin:0">Write one message. It shows on the home page for all users. Status: <strong id="announceState">Off</strong></p>
+          <textarea id="announceInput" class="field" rows="3" placeholder="Type the announcement" maxlength="200"></textarea>
+          <div style="display:flex; gap:8px; flex-wrap:wrap">
+            <button id="announceSaveBtn" type="button" class="btn-primary" style="padding:12px 20px; border-radius:14px">Save announcement</button>
+            <button id="announceToggleBtn" type="button" class="btn-secondary" style="padding:12px 20px; border-radius:14px; font-weight:700">Turn on</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ANALYTICS -->
+      <section class="admin-section hidden" id="sec-analytics" style="display:grid; gap:12px">
+        <div class="dark-card" style="padding:24px; display:grid; gap:12px">
+          <h2 class="text-base font-extrabold" style="margin:0">Visits</h2>
+          <p class="text-sm" style="margin:0">Total visits: <strong id="visitsTotal">0</strong></p>
+          <p class="text-sm" style="margin:0">Visits today: <strong id="visitsToday">0</strong></p>
+          <div id="visitsGraph" style="display:grid; gap:8px"></div>
+          <p class="text-xs" style="color:var(--muted); margin:0">Counted by this site only, from today. No outside analytics service.</p>
+        </div>
+      </section>
+
+      <!-- BACKUP / EXPORT -->
+      <section class="admin-section hidden" id="sec-backup" style="display:grid; gap:12px">
+        <div class="dark-card" style="padding:24px; display:grid; gap:12px">
+          <h2 class="text-base font-extrabold" style="margin:0">Backup and export</h2>
+          <p class="text-sm" style="color:var(--muted); margin:0">Download a copy of the site data. Keep it safe.</p>
+          <div style="display:flex; gap:8px; flex-wrap:wrap">
+            <button id="exportCsvBtn" type="button" class="btn-primary" style="padding:12px 20px; border-radius:14px">Download all bills (CSV)</button>
+            <button id="backupJsonBtn" type="button" class="btn-secondary" style="padding:12px 20px; border-radius:14px; font-weight:700">Download backup (JSON)</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- SETTINGS -->
+      <section class="admin-section hidden" id="sec-settings" style="display:grid; gap:12px">
+        <div class="dark-card" style="padding:24px; display:grid; gap:12px">
+          <h2 class="text-base font-extrabold" style="margin:0">Block a user</h2>
+          <p class="text-sm" style="color:var(--muted); margin:0">A blocked email cannot sign in. They see "Not allowed".</p>
+          <div style="display:flex; gap:8px; flex-wrap:wrap">
+            <input id="blockEmailInput" type="email" inputmode="email" placeholder="Email to block" class="field" style="flex:1; min-width:200px">
+            <button id="blockAddBtn" type="button" class="btn-danger" style="padding:12px 20px; border-radius:14px">Block this email</button>
+          </div>
+          <div id="blockedList" style="display:grid; gap:8px"></div>
+        </div>
+        <div class="dark-card" style="padding:24px; display:grid; gap:10px">
+          <h2 class="text-base font-extrabold" style="margin:0">Who can open Admin</h2>
+          <p class="text-sm" style="margin:0">krishnajaiswal.dev@gmail.com</p>
+          <p class="text-sm" style="margin:0">krishnajais4666@gmail.com</p>
+          <p class="text-xs" style="color:var(--muted); margin:0">Only these two emails can sign in here.</p>
+        </div>
+      </section>
     </div>
-  </div>
+  </main>
 
   <script type="module">
-    import { auth, db, functions, httpsCallable, onAuthStateChanged, doc, getDoc } from './firebase-config.js';
-    import { el, showMsg, hideMsg } from './app-core.js';
+    import { auth, db, googleProvider, signInWithRedirect, getRedirectResult, signInWithEmailAndPassword, onAuthStateChanged, signOut, collection, getDocs, httpsCallable, functions } from './firebase-config.js';
+    import { el, showMsg, hideMsg, formatINR, loadBills, loadGroups, billsToCsv, computeSettlement, isSettled, isEmailBlocked, loadSiteDoc, saveAnnouncement, listBlockedEmails, blockEmail, unblockEmail, validEmail, validPassword, authErrorMessage } from './app-core.js';
     import { initCoin } from './coin.js';
+
+    // Only these two emails can open Admin. No key or secret is shown
+    // on this page, and no UID is shown anywhere.
+    const ADMIN_EMAILS = ['krishnajaiswal.dev@gmail.com', 'krishnajais4666@gmail.com'];
+    const isAdminEmail = (email) => ADMIN_EMAILS.includes(String(email || '').trim().toLowerCase());
 
     try { initCoin('coinCanvas'); } catch (e) { /* coin failed, page still works */ }
     const pWrap = document.getElementById('particles');
@@ -84,82 +223,461 @@
       pWrap.appendChild(s);
     }
 
-    for (let i = 0; i < 10; i++) {
-      const s = document.createElement('span');
-      s.className = 'particle';
-      const size = 6 + Math.random() * 12;
-      s.style.cssText = `left:${Math.random() * 96}%; width:${size}px; height:${size}px; animation-duration:${15 + Math.random() * 9}s; animation-delay:${Math.random() * 8}s;`;
-      pWrap.appendChild(s);
-    }
-
     const msgBox = document.getElementById('adminMsg');
     let currentUser = null;
+    let allBills = [];
+    let allUsers = [];
+    let billsFromPhoneOnly = false;
 
-    onAuthStateChanged(auth, (user) => {
-      currentUser = user;
-      if (!user && sessionStorage.getItem('billbaato_guest') !== '1') window.location.href = 'login.html';
+    // ---- Admin login ----
+    document.getElementById('adminPwToggle').addEventListener('click', () => {
+      const input = document.getElementById('adminPassword');
+      input.type = input.type === 'password' ? 'text' : 'password';
     });
-
-    document.getElementById('checkAdminBtn').addEventListener('click', async () => {
+    document.getElementById('adminGoogleBtn').addEventListener('click', async () => {
       hideMsg(msgBox);
-      if (!currentUser) { showMsg(msgBox, 'Sign in first - guest accounts cannot open the audit console.'); return; }
       try {
-        // Admin allow-list lives in Firestore: admins/{uid} = { role: 'admin' }.
-        // Set it up in the Firebase console. No key is stored in this code.
-        const snap = await getDoc(doc(db, 'admins', currentUser.uid));
-        if (!snap.exists()) {
-          showMsg(msgBox, 'This account is not an admin. Ask the owner to make your account an admin.');
-          return;
-        }
-        document.getElementById('adminGate').classList.add('hidden');
-        document.getElementById('adminContent').classList.remove('hidden');
-        loadAllBills();
-      } catch {
-        showMsg(msgBox, 'Could not check. Check your internet and try again.');
+        await signInWithRedirect(auth, googleProvider);
+      } catch (err) {
+        console.error('[BillBaato admin Google]', err);
+        showMsg(msgBox, authErrorMessage(err));
+      }
+    });
+    document.getElementById('adminEmailBtn').addEventListener('click', async () => {
+      hideMsg(msgBox);
+      const email = document.getElementById('adminEmail').value.trim();
+      const password = document.getElementById('adminPassword').value;
+      if (!validEmail(email)) { showMsg(msgBox, 'Enter a valid email address.'); return; }
+      if (!validPassword(password)) { showMsg(msgBox, 'Password must be at least 6 characters.'); return; }
+      if (await isEmailBlocked(email)) { showMsg(msgBox, 'Not allowed'); return; }
+      try {
+        await signInWithEmailAndPassword(auth, email, password);
+      } catch (err) {
+        console.error('[BillBaato admin email]', err);
+        showMsg(msgBox, authErrorMessage(err));
       }
     });
 
-    async function loadAllBills() {
-      const tbody = document.getElementById('adminBillsTable');
-      tbody.textContent = '';
-      let totalVolume = 0, count = 0, totalItems = 0;
+    onAuthStateChanged(auth, async (user) => {
+      currentUser = user;
+      if (!user) return;
+      // A Google redirect sign-in lands back here - the check below runs
+      // for it too, so a non-owner Google account is refused as well.
+      if (await isEmailBlocked(user.email || '')) {
+        try { await signOut(auth); } catch { /* ignore */ }
+        showMsg(msgBox, 'Not allowed');
+        return;
+      }
+      if (!isAdminEmail(user.email)) {
+        try { await signOut(auth); } catch { /* ignore */ }
+        showMsg(msgBox, 'Not allowed');
+        return;
+      }
+      document.getElementById('adminGate').classList.add('hidden');
+      document.getElementById('adminContent').classList.remove('hidden');
+      hideMsg(msgBox);
+      loadAdminData();
+    });
+    // Handle the Google redirect result (errors only - success comes
+    // through onAuthStateChanged above).
+    getRedirectResult(auth).catch((err) => {
+      console.error('[BillBaato admin redirect]', err);
+      showMsg(msgBox, authErrorMessage(err));
+    });
+
+    // ---- Menu bar: one section at a time ----
+    document.querySelectorAll('.admin-menu button').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.admin-menu button').forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        document.querySelectorAll('.admin-section').forEach((sec) => sec.classList.add('hidden'));
+        document.getElementById(`sec-${btn.dataset.section}`).classList.remove('hidden');
+      });
+    });
+
+    function downloadFile(name, text, type) {
+      const blob = new Blob([text], { type });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = name;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+
+    async function loadAdminData() {
+      // Bills: the server listBills function first (all bills), else the
+      // bills saved on this phone.
       try {
-        // Listing all bills is denied by the Firestore rules on purpose -
-        // only the server-side listBills function (which checks the admin
-        // allow-list with the Admin SDK) can return them.
         const listBills = httpsCallable(functions, 'listBills');
         const res = await listBills({});
-        const bills = res.data.bills || [];
-        bills.forEach((d) => {
-          count++;
-          const data = d;
-          totalVolume += Number(data.totalAmount || 0);
-          totalItems += (data.items || []).length;
-          const tr = document.createElement('tr');
-          tr.style.borderTop = '1px solid rgba(255,255,255,.06)';
-          const cells = [
-            [d.id, 'font-family:monospace; font-size:12px; font-weight:700; color:#86efac'],
-            [data.hostName || '-', 'font-weight:600'],
-            [data.mode || '-', ''],
-            [`₹${Number(data.totalAmount || 0).toFixed(2)}`, 'font-weight:700'],
-            [`${(data.items || []).length} items`, 'font-size:12px'],
-            [`${(data.people || []).length} people`, 'font-size:12px; color:#86efac']
-          ];
-          cells.forEach(([text, style]) => {
-            const td = document.createElement('td');
-            td.style.cssText = 'padding:14px;' + style;
-            td.textContent = text;
-            tr.appendChild(td);
-          });
-          tbody.appendChild(tr);
-        });
+        allBills = res.data.bills || [];
+        billsFromPhoneOnly = false;
       } catch {
-        showMsg(msgBox, 'Could not load the bills. Check your internet and try again.');
+        allBills = loadBills();
+        billsFromPhoneOnly = true;
       }
-      document.getElementById('statTotalBills').textContent = count;
-      document.getElementById('statTotalVolume').textContent = `₹${totalVolume.toFixed(2)}`;
-      document.getElementById('statTotalItems').textContent = totalItems;
+      // Users: the users collection (written on every sign-in).
+      try {
+        const snap = await getDocs(collection(db, 'users'));
+        allUsers = snap.docs.map((d) => d.data());
+      } catch {
+        allUsers = [];
+      }
+      renderDashboard();
+      renderBills();
+      renderUsers();
+      renderGroups();
+      renderMoney();
+      renderScan();
+      renderAnnouncements();
+      renderAnalytics();
+      renderBlocked();
+      renderHealth();
     }
+
+    function billPaidCount(b) {
+      const { transfers } = computeSettlement(b);
+      return { total: transfers.length, settled: transfers.filter(isSettled).length };
+    }
+
+    function renderDashboard() {
+      const now = new Date();
+      const monthKey = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+      let totalSplit = 0;
+      let settled = 0;
+      let unpaid = 0;
+      let monthBills = 0;
+      allBills.forEach((b) => {
+        totalSplit += Number(b.totalAmount || 0);
+        const { total, settled: s } = billPaidCount(b);
+        settled += s;
+        unpaid += total - s;
+        if ((b.createdAt || '').slice(0, 7) === monthKey) monthBills++;
+      });
+      document.getElementById('statTotalBills').textContent = allBills.length;
+      document.getElementById('statTotalUsers').textContent = allUsers.length;
+      document.getElementById('statTotalSplit').textContent = formatINR(totalSplit);
+      document.getElementById('statSettled').textContent = `${settled} / ${unpaid}`;
+      document.getElementById('statMonthBills').textContent = monthBills;
+    }
+
+    function renderBills() {
+      const q = (document.getElementById('billSearch').value || '').trim().toLowerCase();
+      const list = document.getElementById('billsList');
+      list.textContent = '';
+      const note = document.getElementById('billsNote');
+      if (billsFromPhoneOnly) {
+        note.textContent = 'Showing bills saved on this phone only. The full list needs the server, which is not reachable right now.';
+        note.classList.remove('hidden');
+      } else note.classList.add('hidden');
+      const bills = allBills.filter((b) => {
+        if (!q) return true;
+        const hay = [b.hostName || '', (b.people || []).map((p) => p.name).join(' '), (b.items || []).map((i) => i.name).join(' '), String(b.totalAmount || '')].join(' ').toLowerCase();
+        return hay.includes(q);
+      });
+      if (!bills.length) {
+        list.appendChild(el('p', q ? 'No bills match your search.' : 'No bills yet.', 'text-sm'));
+      }
+      bills.forEach((b) => {
+        const { total, settled } = billPaidCount(b);
+        const card = document.createElement('div');
+        card.className = 'dark-card row-in';
+        card.style.cssText = 'padding:18px 20px; display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap';
+        const left = document.createElement('div');
+        left.style.cssText = 'display:grid; gap:2px';
+        left.appendChild(el('strong', `Bill by ${b.hostName || 'Host'}`));
+        const meta = el('span', `${(b.items || []).length} item(s) · ${total - settled} unpaid of ${total} · ${b.createdAt ? new Date(b.createdAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) : ''}`, 'text-xs');
+        meta.style.color = 'var(--muted)';
+        left.appendChild(meta);
+        const right = document.createElement('div');
+        right.style.cssText = 'display:flex; gap:8px; align-items:center; flex-wrap:wrap';
+        const totalEl = el('strong', formatINR(b.totalAmount || 0));
+        totalEl.style.color = '#86efac';
+        right.appendChild(totalEl);
+        const open = document.createElement('a');
+        open.href = `bill.html?billId=${encodeURIComponent(b.id)}`;
+        open.textContent = 'Open bill';
+        open.className = 'btn-primary';
+        open.style.cssText = 'padding:9px 16px; border-radius:12px; font-size:13px; text-decoration:none';
+        right.appendChild(open);
+        card.append(left, right);
+        list.appendChild(card);
+      });
+      // Failed payments: unsettled transfers on bills older than a day.
+      const failed = document.getElementById('failedList');
+      failed.textContent = '';
+      const dayAgo = Date.now() - 24 * 60 * 60 * 1000;
+      const old = allBills.filter((b) => {
+        const t = new Date(b.createdAt || 0).getTime();
+        if (!t || t > dayAgo) return false;
+        const { transfers } = computeSettlement(b);
+        return transfers.some((tr) => !isSettled(tr));
+      });
+      if (!old.length) failed.appendChild(el('p', 'No failed payments. Every old bill is settled.', 'text-sm'));
+      old.forEach((b) => {
+        const { transfers } = computeSettlement(b);
+        transfers.filter((tr) => !isSettled(tr)).forEach((tr) => {
+          const row = el('p', `${tr.from} still owes ${tr.to} ${formatINR(tr.amount)} - bill by ${b.hostName || 'Host'}`, 'text-sm');
+          failed.appendChild(row);
+        });
+      });
+    }
+
+    function renderUsers() {
+      const q = (document.getElementById('userSearch').value || '').trim().toLowerCase();
+      const list = document.getElementById('usersList');
+      list.textContent = '';
+      const note = document.getElementById('usersNote');
+      if (!allUsers.length) {
+        note.textContent = 'No users found online. Users appear here after they sign in.';
+        note.classList.remove('hidden');
+      } else note.classList.add('hidden');
+      const users = allUsers.filter((u) => {
+        if (!q) return true;
+        return [(u.displayName || ''), (u.email || ''), (u.phoneNumber || '')].join(' ').toLowerCase().includes(q);
+      });
+      if (!users.length && allUsers.length) list.appendChild(el('p', 'No users match your search.', 'text-sm'));
+      users.forEach((u) => {
+        const card = document.createElement('div');
+        card.className = 'dark-card row-in';
+        card.style.cssText = 'padding:18px 20px; display:grid; gap:4px';
+        card.appendChild(el('strong', u.displayName || 'No name'));
+        const email = el('span', u.email || 'No email', 'text-sm');
+        email.style.color = 'var(--muted)';
+        card.appendChild(email);
+        const phone = el('span', `Phone: ${u.phoneNumber || 'Not added'}`, 'text-sm');
+        phone.style.color = 'var(--muted)';
+        card.appendChild(phone);
+        const joined = u.updatedAt && u.updatedAt.toDate ? u.updatedAt.toDate() : (u.updatedAt ? new Date(u.updatedAt) : null);
+        const when = el('span', joined && !isNaN(joined) ? `Joined: ${joined.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}` : 'Joined: not known', 'text-xs');
+        when.style.color = 'var(--muted)';
+        card.appendChild(when);
+        list.appendChild(card);
+      });
+    }
+
+    function renderGroups() {
+      const q = (document.getElementById('groupSearch').value || '').trim().toLowerCase();
+      const groups = loadGroups();
+      const list = document.getElementById('groupsList');
+      list.textContent = '';
+      const shown = groups.filter((g) => !q || g.name.toLowerCase().includes(q));
+      if (!shown.length) list.appendChild(el('p', q ? 'No groups match your search.' : 'No groups yet. Groups on this phone show here.', 'text-sm'));
+      shown.forEach((g) => {
+        const card = document.createElement('div');
+        card.className = 'dark-card row-in';
+        card.style.cssText = 'padding:18px 20px; display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap';
+        const left = document.createElement('div');
+        left.style.cssText = 'display:grid; gap:2px';
+        left.appendChild(el('strong', g.name));
+        const meta = el('span', `${g.people.length} people · ${g.people.join(', ')}`, 'text-xs');
+        meta.style.color = 'var(--muted)';
+        left.appendChild(meta);
+        const open = document.createElement('a');
+        open.href = 'groups.html';
+        open.textContent = 'Open Groups';
+        open.className = 'btn-secondary';
+        open.style.cssText = 'padding:9px 16px; border-radius:12px; font-size:13px; font-weight:700; text-decoration:none';
+        card.append(left, open);
+        list.appendChild(card);
+      });
+      // Top groups: which groups make the most bills.
+      const counts = {};
+      allBills.forEach((b) => {
+        const name = b.groupName || (b.groupId ? 'Group bill' : '');
+        if (name) counts[name] = (counts[name] || 0) + 1;
+      });
+      const top = document.getElementById('topGroupsList');
+      top.textContent = '';
+      const entries = Object.entries(counts).sort((a, b) => b[1] - a[1]).slice(0, 5);
+      if (!entries.length) top.appendChild(el('p', 'No group bills yet.', 'text-sm'));
+      entries.forEach(([name, n]) => {
+        const row = document.createElement('div');
+        row.style.cssText = 'display:flex; justify-content:space-between; gap:8px';
+        row.append(el('strong', name), el('span', `${n} bill${n === 1 ? '' : 's'}`, 'text-sm'));
+        top.appendChild(row);
+      });
+    }
+
+    function renderMoney() {
+      const now = Date.now();
+      const weekAgo = now - 7 * 24 * 60 * 60 * 1000;
+      const monthKey = `${new Date().getFullYear()}-${String(new Date().getMonth() + 1).padStart(2, '0')}`;
+      let week = 0;
+      let month = 0;
+      const groupTotals = {};
+      allBills.forEach((b) => {
+        const t = new Date(b.createdAt || 0).getTime();
+        const amt = Number(b.totalAmount || 0);
+        if (t >= weekAgo) week += amt;
+        if ((b.createdAt || '').slice(0, 7) === monthKey) month += amt;
+        const name = b.groupName || '';
+        if (name) groupTotals[name] = (groupTotals[name] || 0) + amt;
+      });
+      document.getElementById('moneyWeek').textContent = formatINR(week);
+      document.getElementById('moneyMonth').textContent = formatINR(month);
+      const top = Object.entries(groupTotals).sort((a, b) => b[1] - a[1])[0];
+      document.getElementById('moneyTopGroup').textContent = top ? top[0] : '-';
+    }
+
+    async function renderScan() {
+      let scans = null;
+      try { scans = await loadSiteDoc('scans'); } catch { /* offline */ }
+      const ok = scans ? Number(scans.ok || 0) : 0;
+      const failed = scans ? Number(scans.failed || 0) : 0;
+      document.getElementById('scanOk').textContent = ok;
+      document.getElementById('scanFail').textContent = failed;
+      document.getElementById('scanLast').textContent = scans && scans.lastAt
+        ? `Last scan: ${new Date(scans.lastAt).toLocaleString('en-IN')} - ${scans.lastOk ? 'worked' : 'failed'}.`
+        : 'No scans yet.';
+    }
+
+    let announceOn = false;
+    async function renderAnnouncements() {
+      let a = null;
+      try { a = await loadSiteDoc('announcement'); } catch { /* offline */ }
+      announceOn = !!(a && a.on);
+      document.getElementById('announceState').textContent = announceOn ? 'On' : 'Off';
+      document.getElementById('announceToggleBtn').textContent = announceOn ? 'Turn off' : 'Turn on';
+      if (a && a.text) document.getElementById('announceInput').value = a.text;
+    }
+    document.getElementById('announceSaveBtn').addEventListener('click', async () => {
+      hideMsg(msgBox);
+      const text = document.getElementById('announceInput').value.trim();
+      if (!text) { showMsg(msgBox, 'Type the announcement first.'); return; }
+      const ok = await saveAnnouncement(text, announceOn);
+      showMsg(msgBox, ok ? 'Announcement saved.' : 'Could not save. Check your internet and try again.', ok ? 'ok' : undefined);
+      renderAnnouncements();
+    });
+    document.getElementById('announceToggleBtn').addEventListener('click', async () => {
+      hideMsg(msgBox);
+      const text = document.getElementById('announceInput').value.trim();
+      const ok = await saveAnnouncement(text, !announceOn);
+      if (!ok) { showMsg(msgBox, 'Could not save. Check your internet and try again.'); return; }
+      announceOn = !announceOn;
+      renderAnnouncements();
+      showMsg(msgBox, announceOn ? 'Announcement is on. It shows on the home page.' : 'Announcement is off.', 'ok');
+    });
+
+    async function renderAnalytics() {
+      let visits = null;
+      try { visits = await loadSiteDoc('visits'); } catch { /* offline */ }
+      const total = visits ? Number(visits.total || 0) : 0;
+      const days = (visits && visits.days) || {};
+      const todayKey = new Date().toISOString().slice(0, 10);
+      document.getElementById('visitsTotal').textContent = total;
+      document.getElementById('visitsToday').textContent = days[todayKey] || 0;
+      const graph = document.getElementById('visitsGraph');
+      graph.textContent = '';
+      const max = Math.max(1, ...Object.values(days));
+      for (let i = 6; i >= 0; i--) {
+        const d = new Date(Date.now() - i * 24 * 60 * 60 * 1000);
+        const key = d.toISOString().slice(0, 10);
+        const count = days[key] || 0;
+        const row = document.createElement('div');
+        row.style.cssText = 'display:grid; grid-template-columns:70px 1fr 40px; gap:8px; align-items:center';
+        const label = el('span', d.toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short' }), 'text-xs');
+        label.style.color = 'var(--muted)';
+        const barWrap = document.createElement('div');
+        barWrap.style.cssText = 'height:14px; border-radius:9999px; background:rgba(255,255,255,.08); overflow:hidden';
+        const fill = document.createElement('div');
+        fill.style.cssText = `height:100%; width:${Math.round((count / max) * 100)}%; background:var(--green); border-radius:9999px`;
+        barWrap.appendChild(fill);
+        const num = el('span', count ? String(count) : 'No data yet', 'text-xs');
+        num.style.cssText = 'text-align:right; color:var(--muted)';
+        row.append(label, barWrap, num);
+        graph.appendChild(row);
+      }
+    }
+
+    document.getElementById('exportCsvBtn').addEventListener('click', () => {
+      downloadFile('billbaato-bills.csv', billsToCsv(allBills), 'text/csv');
+    });
+    document.getElementById('backupJsonBtn').addEventListener('click', () => {
+      const backup = {
+        exportedAt: new Date().toISOString(),
+        bills: allBills,
+        users: allUsers,
+        groups: loadGroups(),
+      };
+      downloadFile('billbaato-backup.json', JSON.stringify(backup, null, 2), 'application/json');
+    });
+
+    async function renderBlocked() {
+      const list = document.getElementById('blockedList');
+      list.textContent = '';
+      const blocked = await listBlockedEmails();
+      if (blocked === null) {
+        list.appendChild(el('p', 'Blocked list is not available right now. Check your internet and try again.', 'text-sm'));
+        return;
+      }
+      if (!blocked.length) list.appendChild(el('p', 'No blocked users.', 'text-sm'));
+      blocked.forEach((email) => {
+        const row = document.createElement('div');
+        row.style.cssText = 'display:flex; justify-content:space-between; align-items:center; gap:8px; padding:10px 14px; border-radius:12px; background:rgba(255,255,255,.05); border:1px solid rgba(255,255,255,.08)';
+        row.appendChild(el('span', email));
+        const unblock = document.createElement('button');
+        unblock.type = 'button';
+        unblock.textContent = 'Unblock';
+        unblock.className = 'btn-secondary';
+        unblock.style.cssText = 'padding:8px 14px; border-radius:10px; font-size:13px; font-weight:700';
+        unblock.addEventListener('click', async () => {
+          if (await unblockEmail(email)) { showMsg(msgBox, `${email} is unblocked.`, 'ok'); renderBlocked(); }
+          else showMsg(msgBox, 'Could not unblock. Check your internet and try again.');
+        });
+        row.appendChild(unblock);
+        list.appendChild(row);
+      });
+    }
+    document.getElementById('blockAddBtn').addEventListener('click', async () => {
+      hideMsg(msgBox);
+      const email = document.getElementById('blockEmailInput').value.trim();
+      if (!validEmail(email)) { showMsg(msgBox, 'Enter a valid email address.'); return; }
+      if (isAdminEmail(email)) { showMsg(msgBox, 'That email is an admin email. It cannot be blocked.'); return; }
+      if (await blockEmail(email)) {
+        document.getElementById('blockEmailInput').value = '';
+        showMsg(msgBox, `${email} is blocked. They will see "Not allowed" when they sign in.`, 'ok');
+        renderBlocked();
+      } else showMsg(msgBox, 'Could not block. Check your internet and try again.');
+    });
+
+    // ---- Website health ----
+    async function renderHealth() {
+      const list = document.getElementById('healthList');
+      list.textContent = '';
+      const pages = [
+        ['Home', 'index.html'], ['Host', 'host.html'], ['Bill', 'bill.html'],
+        ['Login', 'login.html'], ['Groups', 'groups.html'], ['History', 'history.html'],
+        ['Summary', 'summary.html'], ['Account', 'account.html'],
+      ];
+      for (const [name, url] of pages) {
+        let ok = false;
+        try {
+          const res = await fetch(url, { method: 'HEAD' });
+          ok = res.ok;
+        } catch { ok = false; }
+        const row = el('p', `${name}: ${ok ? 'Working' : 'Could not load'}`, 'text-sm');
+        row.style.margin = '0';
+        list.appendChild(row);
+      }
+      let firebaseOk = false;
+      try { await loadSiteDoc('visits'); firebaseOk = true; } catch { firebaseOk = false; }
+      const fb = el('p', `Firebase connected: ${firebaseOk ? 'Yes' : 'No'}`, 'text-sm');
+      fb.style.margin = '0';
+      list.appendChild(fb);
+      let scans = null;
+      try { scans = await loadSiteDoc('scans'); } catch { /* offline */ }
+      const scanRow = el('p', `Receipt scan: ${scans ? (scans.lastOk ? 'Working' : 'Last scan failed') : 'No scans yet'}`, 'text-sm');
+      scanRow.style.margin = '0';
+      list.appendChild(scanRow);
+    }
+
+    document.getElementById('billSearch').addEventListener('input', renderBills);
+    document.getElementById('userSearch').addEventListener('input', renderUsers);
+    document.getElementById('groupSearch').addEventListener('input', renderGroups);
   </script>
   <script>
     (function () {
@@ -175,8 +693,6 @@
       }
     })();
   </script>
-<script src="skeleton.js"></script>
-
   <footer class="site-footer">
     <div class="site-footer-inner">
       <div class="footer-grid">
@@ -212,11 +728,9 @@
       </div>
       <div class="footer-bottom">
         <span>&copy; 2026 BillBaato. All rights reserved.</span>
-        <span><a href="privacy.html">Privacy Policy</a> &nbsp;&middot;&nbsp; <a href="terms.html">Terms and Conditions</a></span>
+        <span><a href="privacy.html">Privacy Policy</a> &nbsp;&middot;&nbsp; <a href="terms.html">Terms and Conditions</a> &nbsp;&middot;&nbsp; <a href="admin.html" style="font-size:11px; opacity:.6">Admin</a></span>
       </div>
     </div>
   </footer>
-
-<script src="scroll-reveal.js" defer></script>
 </body>
 </html>

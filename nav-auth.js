@@ -7,6 +7,20 @@
    working sign-out (account.html, host.html) overwrite it with theirs,
    because their module scripts run after this one. */
 import { auth, onAuthStateChanged, signOut } from './firebase-config.js';
+import { recordVisit, syncPendingBills } from './app-core.js';
+
+// Visit counting (site's own Firebase data, admin Analytics):
+// one count per page, per browser session. Best-effort, never blocks.
+try {
+  const page = (window.location.pathname.split('/').pop() || 'index.html').replace('.html', '') || 'index';
+  recordVisit(page);
+} catch (e) { /* counting failed - page still works */ }
+
+// Offline mode: when the internet comes back, upload any bills that
+// were saved on this phone while offline.
+window.addEventListener('online', () => {
+  try { if (window.__bb_signedInUser) syncPendingBills(window.__bb_signedInUser); } catch (e) { /* ignore */ }
+});
 
 if (typeof window.__bb_signOut !== 'function') {
   window.__bb_signOut = async function () {
@@ -18,5 +32,7 @@ if (typeof window.__bb_signOut !== 'function') {
 
 onAuthStateChanged(auth, (user) => {
   window.__bb_signedIn = !!user;
+  window.__bb_signedInUser = user || null;
+  if (user) { try { syncPendingBills(user); } catch (e) { /* ignore */ } }
   if (typeof window.__bb_setNavAuth === 'function') window.__bb_setNavAuth(!!user);
 });

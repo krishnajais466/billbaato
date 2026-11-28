@@ -8,7 +8,10 @@
   <meta name="description" content="Your spending with friends this month on BillBaato.">
   <link rel="icon" type="image/svg+xml" href="favicon.svg">
   <link rel="stylesheet" href="style.css">
-  <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Inter:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+  <script defer src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
 </head>
 <body>
   <script>
@@ -21,7 +24,6 @@
   <nav class="topnav rise" aria-label="Main navigation"><a href="index.html" class="nav-brand"><span class="nav-brand-mark">₹</span> BillBaato</a> <div class="nav-links" id="navLinks"><a href="index.html">Home</a> <a href="host.html">Host a Bill</a> <a href="groups.html">Groups</a> <a href="history.html">History</a> <a href="summary.html" class="active">This Month</a> <a href="account.html">My Account</a> <a href="login.html" class="nav-signin" id="navSignInLink">Sign in</a><button type="button" class="nav-signout" id="navSignOutLink" hidden>Sign out</button></div> <button id="themeToggle" type="button">Dark mode</button> <button id="navToggle" class="nav-toggle" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="mobileMenu"><span></span><span></span><span></span></button></nav>
 <div class="mobile-menu" id="mobileMenu"><a href="index.html">Home</a><a href="host.html">Host a Bill</a><a href="groups.html">Groups</a><a href="history.html">History</a><a href="summary.html" class="active">This Month</a><a href="account.html">My Account</a><a href="login.html" class="mobile-signin" id="mobileSignInLink">Sign in</a><button type="button" class="mobile-signout" id="navSignOut" hidden>Sign out</button></div>
 <script src="nav.js"></script>
-<script src="protect.js"></script>
 <script src="cursor.js"></script>
 <script src="skeleton.js"></script>
 
@@ -46,6 +48,21 @@
       <input id="monthPicker" type="month" class="field" style="max-width:200px">
       <span class="text-xs" style="color:var(--muted)">These totals are for bills saved on this phone.</span>
     </div>
+
+    <section class="dark-card rise rise-2" style="padding:24px; display:grid; gap:12px">
+      <h2 class="text-base font-extrabold" style="margin:0">Monthly report</h2>
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:16px">
+        <div>
+          <p class="text-xs font-semibold uppercase" style="color:var(--muted); margin:0 0 4px">You paid</p>
+          <strong id="reportPaid" style="font-size:24px">₹0.00</strong>
+        </div>
+        <div>
+          <p class="text-xs font-semibold uppercase" style="color:var(--muted); margin:0 0 4px">You received</p>
+          <strong id="reportReceived" style="font-size:24px; color:#86efac">₹0.00</strong>
+        </div>
+      </div>
+      <p class="text-xs" style="color:var(--muted); margin:0">Paid = what you paid on bills this month. Received = what friends paid you on bills you hosted. Bills saved on this phone only.</p>
+    </section>
 
     <section class="grid grid-cols-2 gap-4 rise rise-2 stat-grid" style="display:grid; grid-template-columns:1fr 1fr; gap:16px">
       <div class="dark-card" style="padding:22px">
@@ -72,7 +89,7 @@
   </div>
 
   <script type="module">
-    import { el, formatINR, loadBills, categoryTotals, categoryLabel, computeSettlement } from './app-core.js';
+    import { el, formatINR, loadBills, categoryTotals, categoryLabel, computeSettlement, storedProfileName } from './app-core.js';
     import { initCoin } from './coin.js';
 
     try { initCoin('coinCanvas'); } catch (e) { /* coin failed, page still works */ }
@@ -106,6 +123,18 @@
       });
       document.getElementById('totalSpent').textContent = formatINR(total);
       document.getElementById('billCountBadge').textContent = `${bills.length} bill${bills.length === 1 ? '' : 's'}`;
+      // Monthly report: "you" is the signed-in name, else the host of the first bill.
+      const me = storedProfileName() || (bills.length && bills[0].hostName) || null;
+      let paid = 0;
+      let received = 0;
+      bills.forEach((b) => {
+        (b.people || []).forEach((p) => {
+          if (me && p.name === me) paid += Number(p.paid || 0);
+          else if (me && b.hostName === me) received += Number(p.paid || 0);
+        });
+      });
+      document.getElementById('reportPaid').textContent = formatINR(paid);
+      document.getElementById('reportReceived').textContent = formatINR(received);
       // "Your share" = the host's share (first person listed) across the month.
       const firstPerson = bills.length && bills[0].people && bills[0].people[0] ? bills[0].people[0].name : null;
       document.getElementById('myShare').textContent = formatINR(firstPerson ? (friendShare[firstPerson] || 0) : 0);
@@ -114,7 +143,7 @@
       catList.textContent = '';
       const catEntries = Object.entries(cats).sort((a, b) => b[1] - a[1]);
       if (!catEntries.length) {
-        catList.appendChild(el('p', 'No bills this month yet. Is mahine abhi tak koi kharcha nahi, wah!', 'text-sm'));
+        catList.appendChild(el('p', 'No bills this month yet.', 'text-sm'));
       }
       catEntries.forEach(([c, amt]) => {
         const row = document.createElement('div');
@@ -202,7 +231,7 @@
       </div>
       <div class="footer-bottom">
         <span>&copy; 2026 BillBaato. All rights reserved.</span>
-        <span><a href="privacy.html">Privacy Policy</a> &nbsp;&middot;&nbsp; <a href="terms.html">Terms and Conditions</a></span>
+        <span><a href="privacy.html">Privacy Policy</a> &nbsp;&middot;&nbsp; <a href="terms.html">Terms and Conditions</a> &nbsp;&middot;&nbsp; <a href="admin.html" style="font-size:11px; opacity:.6">Admin</a></span>
       </div>
     </div>
   </footer>

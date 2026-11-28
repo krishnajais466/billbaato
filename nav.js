@@ -16,6 +16,24 @@
   var menu = document.getElementById('mobileMenu');
   if (!nav || !btn || !menu) return;
 
+  /* ---- Back button (28 Nov 2026): a plain arrow at the top-left of
+     every page except Home, going back to the previous page. ---- */
+  try {
+    var page = (window.location.pathname.split('/').pop() || 'index.html').toLowerCase();
+    if (page !== '' && page !== 'index.html' && page !== 'index.htm') {
+      var back = document.createElement('button');
+      back.type = 'button';
+      back.className = 'nav-back';
+      back.setAttribute('aria-label', 'Go back');
+      back.innerHTML = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>';
+      back.addEventListener('click', function () {
+        if (window.history.length > 1) window.history.back();
+        else window.location.href = 'index.html';
+      });
+      nav.insertBefore(back, nav.firstChild);
+    }
+  } catch (e) { /* back button is a nicety - never block the menu */ }
+
   /* ---- Sign in / Sign out: exactly one visible, everywhere ---- */
   function setNavAuth(signedIn) {
     var showSignIn = !signedIn;

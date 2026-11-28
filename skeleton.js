@@ -1,17 +1,18 @@
 // BillBaato skeleton loading screen (shared by every page).
 // The skeleton overlay is plain HTML in each page, painted on first
-// paint. This script fades it out once the page has loaded, or after
-// 1.5 seconds at the latest, so it never stays on screen. If this
-// script never runs, the CSS hides the overlay on its own after ~3s.
+// paint. It hides as soon as the page content is ready
+// (DOMContentLoaded), NOT after window load - load waits for every
+// CDN script and font, which made page switches feel slow. The short
+// cap below is only a fallback so it never stays on screen.
 (function () {
   function hide() {
     var sk = document.getElementById('skeletonScreen');
     if (sk) sk.classList.add('skeleton-done');
   }
-  if (document.readyState === 'complete') {
-    setTimeout(hide, 350);
+  if (document.readyState === 'interactive' || document.readyState === 'complete') {
+    setTimeout(hide, 120);
   } else {
-    window.addEventListener('load', function () { setTimeout(hide, 350); });
-    setTimeout(hide, 1500);
+    document.addEventListener('DOMContentLoaded', function () { setTimeout(hide, 120); });
+    setTimeout(hide, 700);
   }
 })();

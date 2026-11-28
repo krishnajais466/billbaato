@@ -8,8 +8,11 @@
   <meta name="description" content="Sign in to BillBaato with Google or email to make and share bills.">
   <link rel="icon" type="image/svg+xml" href="favicon.svg">
   <link rel="stylesheet" href="style.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Inter:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
   <script src="https://accounts.google.com/gsi/client" async defer></script>
-  <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
   <style>
     /* ---- Card-flip: sign-in front, create-account back (20 Nov 2026) ----
        The flip lives on its own classes on purpose: .dark-card:hover sets a
@@ -65,7 +68,6 @@
   <nav class="topnav rise" aria-label="Main navigation"><a href="index.html" class="nav-brand"><span class="nav-brand-mark">₹</span> BillBaato</a> <div class="nav-links" id="navLinks"><a href="index.html">Home</a> <a href="host.html">Host a Bill</a> <a href="groups.html">Groups</a> <a href="history.html">History</a> <a href="summary.html">This Month</a> <a href="account.html">My Account</a> <a href="login.html" class="nav-signin active" id="navSignInLink">Sign in</a><button type="button" class="nav-signout" id="navSignOutLink" hidden>Sign out</button></div> <button id="themeToggle" type="button">Dark mode</button> <button id="navToggle" class="nav-toggle" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="mobileMenu"><span></span><span></span><span></span></button></nav>
 <div class="mobile-menu" id="mobileMenu"><a href="index.html">Home</a><a href="host.html">Host a Bill</a><a href="groups.html">Groups</a><a href="history.html">History</a><a href="summary.html">This Month</a><a href="account.html">My Account</a><a href="login.html" class="mobile-signin active" id="mobileSignInLink">Sign in</a><button type="button" class="mobile-signout" id="navSignOut" hidden>Sign out</button></div>
 <script src="nav.js"></script>
-<script src="protect.js"></script>
 <script src="cursor.js"></script>
 <script src="skeleton.js"></script>
 <script src="scroll-reveal.js" defer></script>
@@ -80,7 +82,7 @@
       <div class="text-center mb-2 rise rise-1">
         <div class="coin-stage coin-glow"><canvas id="coinCanvas"></canvas></div>
         <h1 class="text-3xl font-extrabold" style="margin:0">Bill<span class="gold-text">Baato</span></h1>
-        <p class="text-sm" style="color:var(--muted); margin:6px 0 0">Sign in to make and share bills. Bill banao, dosti nibhao.</p>
+        <p class="text-sm" style="color:var(--muted); margin:6px 0 0">Sign in to make and share bills.</p>
       </div>
 
       <div id="loginMsg" class="msg msg-error hidden" role="alert"></div>
@@ -102,13 +104,13 @@
           <input id="passwordInput" type="password" autocomplete="current-password" placeholder="Password" class="field">
           <button id="pwToggle" type="button" class="pw-toggle" aria-label="Show password">Show</button>
         </div>
+        <p class="text-xs" style="color:var(--muted); margin:0">Password must be at least 6 characters.</p>
         <label style="display:flex; align-items:center; gap:10px; min-height:44px; cursor:pointer; font-size:14px; font-weight:600">
           <input id="rememberMe" type="checkbox" checked style="width:20px; height:20px; accent-color:#22c55e; cursor:pointer"> Keep me signed in on this phone
         </label>
         <button id="emailSignInBtn" class="btn-primary w-full big-action" style="border-radius:14px">Sign in</button>
         <p class="text-xs text-center" style="color:var(--muted); margin:2px 0 0">
           <button id="forgotPwLink" type="button" class="link-btn">Forgot password?</button>
-          <span aria-hidden="true"> · </span>
           <button id="flipToSignup" type="button" class="link-btn">Make a new account</button>
         </p>
       </div>
@@ -119,7 +121,7 @@
       <p class="text-xs text-center rise rise-4" style="color:var(--muted); margin:14px 0 0">
         As a guest, your bills stay only on this phone. Sign in to save them online. Guest mode bhi chalega, bas bill is phone pe rahega.
       </p>
-      <p class="text-xs text-center rise rise-4" style="margin:10px 0 0"><a href="index.html" style="color:var(--green); font-weight:700">← Go home</a></p>
+      <p class="text-xs text-center rise rise-4" style="margin:10px 0 0"><a href="index.html" style="color:var(--green); font-weight:700">Go home</a></p>
       </section>
 
       <!-- Back of the card: create account -->
@@ -136,9 +138,10 @@
           <input id="suName" type="text" autocomplete="name" placeholder="Your name" maxlength="40" class="field">
           <input id="suEmail" type="email" inputmode="email" autocomplete="email" placeholder="Email address" class="field">
           <div class="pw-wrap">
-            <input id="suPassword" type="password" autocomplete="new-password" placeholder="Password (6 letters or more)" class="field">
+            <input id="suPassword" type="password" autocomplete="new-password" placeholder="Password" class="field">
             <button id="suPwToggle" type="button" class="pw-toggle" aria-label="Show password">Show</button>
           </div>
+          <p class="text-xs" style="color:var(--muted); margin:0">Password must be at least 6 characters.</p>
           <div class="pw-wrap">
             <input id="suConfirm" type="password" autocomplete="new-password" placeholder="Confirm password" class="field">
             <button id="suConfirmToggle" type="button" class="pw-toggle" aria-label="Show password">Show</button>
@@ -151,7 +154,7 @@
             <button id="flipToSignin" type="button" class="link-btn">Already have an account? Sign in</button>
           </p>
           <p class="text-xs text-center" style="color:var(--muted); margin:2px 0 0">
-            <a href="signup.html" style="color:var(--green); font-weight:700">Want a full page? Open sign-up →</a>
+            <a href="signup.html" style="color:var(--green); font-weight:700">Want a full page? Open sign-up</a>
           </p>
         </div>
       </section>
@@ -194,7 +197,7 @@
       </div>
       <div class="footer-bottom">
         <span>&copy; 2026 BillBaato. All rights reserved.</span>
-        <span><a href="privacy.html">Privacy Policy</a> &nbsp;&middot;&nbsp; <a href="terms.html">Terms and Conditions</a></span>
+        <span><a href="privacy.html">Privacy Policy</a> &nbsp;&middot;&nbsp; <a href="terms.html">Terms and Conditions</a> &nbsp;&middot;&nbsp; <a href="admin.html" style="font-size:11px; opacity:.6">Admin</a></span>
       </div>
     </div>
   </footer>
@@ -204,7 +207,7 @@
     // Mark Firebase as loaded - the plain-script watchdog below checks this.
     window.__bb_auth_ready = true;
     import { auth, googleProvider, signInWithRedirect, getRedirectResult, signInWithCredential, GoogleAuthProvider, FIREBASE_GOOGLE_CLIENT_ID, signInWithEmailAndPassword, createUserWithEmailAndPassword, sendPasswordResetEmail, updateProfile, onAuthStateChanged, setPersistence, browserLocalPersistence, browserSessionPersistence } from './firebase-config.js';
-    import { showMsg, hideMsg, validName, validEmail, validPassword, authErrorMessage, saveProfileName, saveSignedInProfile } from './app-core.js';
+    import { showMsg, hideMsg, validName, validEmail, validPassword, authErrorMessage, saveProfileName, saveSignedInProfile, isEmailBlocked } from './app-core.js';
     import { initCoin } from './coin.js';
 
     // The coin is decoration only - if 3D fails, login must still work.
@@ -369,6 +372,12 @@
         await applyPersistence();
         const res = await signInWithCredential(auth, GoogleAuthProvider.credential(idToken));
         if (res && res.user) {
+          if (await isEmailBlocked(res.user.email || '')) {
+            try { await auth.signOut(); } catch { /* ignore */ }
+            showMsg(msgBox, 'Not allowed');
+            gisSignInDone = false;
+            return;
+          }
           await saveSignedInProfile(res.user);
           redirectUser();
         }
@@ -461,6 +470,7 @@
       const password = document.getElementById('passwordInput').value;
       if (!validEmail(email)) { showMsg(msgBox, 'Enter a valid email address, e.g. you@example.com.'); return; }
       if (!validPassword(password)) { showMsg(msgBox, 'Enter your password (at least 6 characters).'); return; }
+      if (await isEmailBlocked(email)) { showMsg(msgBox, 'Not allowed'); return; }
       try {
         await applyPersistence();
         const res = await signInWithEmailAndPassword(auth, email, password);
@@ -503,6 +513,7 @@
       if (!validName(name)) { showMsg(signupMsg, 'Enter your name (2–40 characters).'); return; }
       if (!validEmail(email)) { showMsg(signupMsg, 'Enter a valid email address, e.g. you@example.com.'); return; }
       if (!validPassword(password)) { showMsg(signupMsg, 'Choose a password with at least 6 characters.'); return; }
+      if (await isEmailBlocked(email)) { showMsg(signupMsg, 'Not allowed'); return; }
       if (password !== confirm) { showMsg(signupMsg, 'The two passwords do not match. Type them again.'); return; }
       try {
         await applyPersistence();

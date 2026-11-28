@@ -8,7 +8,10 @@
   <meta name="description" content="Your saved groups on BillBaato. Hostel, trip, office - use them for every bill.">
   <link rel="icon" type="image/svg+xml" href="favicon.svg">
   <link rel="stylesheet" href="style.css">
-  <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Inter:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+  <script defer src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
 </head>
 <body>
   <script>
@@ -21,7 +24,6 @@
   <nav class="topnav rise" aria-label="Main navigation"><a href="index.html" class="nav-brand"><span class="nav-brand-mark">₹</span> BillBaato</a> <div class="nav-links" id="navLinks"><a href="index.html">Home</a> <a href="host.html">Host a Bill</a> <a href="groups.html" class="active">Groups</a> <a href="history.html">History</a> <a href="summary.html">This Month</a> <a href="account.html">My Account</a> <a href="login.html" class="nav-signin" id="navSignInLink">Sign in</a><button type="button" class="nav-signout" id="navSignOutLink" hidden>Sign out</button></div> <button id="themeToggle" type="button">Dark mode</button> <button id="navToggle" class="nav-toggle" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="mobileMenu"><span></span><span></span><span></span></button></nav>
 <div class="mobile-menu" id="mobileMenu"><a href="index.html">Home</a><a href="host.html">Host a Bill</a><a href="groups.html" class="active">Groups</a><a href="history.html">History</a><a href="summary.html">This Month</a><a href="account.html">My Account</a><a href="login.html" class="mobile-signin" id="mobileSignInLink">Sign in</a><button type="button" class="mobile-signout" id="navSignOut" hidden>Sign out</button></div>
 <script src="nav.js"></script>
-<script src="protect.js"></script>
 <script src="cursor.js"></script>
 <script src="skeleton.js"></script>
 
@@ -47,7 +49,14 @@
     <section class="dark-card rise rise-2" style="padding:24px; display:grid; gap:12px">
       <h2 class="text-base font-extrabold" style="margin:0" id="formTitle">Make a group</h2>
       <input id="groupName" type="text" class="field" placeholder="Group name - e.g. Hostel, Goa Trip, Office" maxlength="40">
-      <textarea id="groupPeople" class="field" rows="3" placeholder="People, separated by commas - e.g. Aarav, Meera, Rohan" maxlength="400"></textarea>
+      <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap">
+        <img id="groupPhotoPreview" alt="" class="hidden" style="width:64px; height:64px; border-radius:50%; object-fit:cover; border:2px solid var(--sage)">
+        <button id="groupPhotoBtn" type="button" class="btn-secondary" style="padding:10px 16px; border-radius:12px; font-weight:700">Add group photo</button>
+        <button id="groupPhotoRemoveBtn" type="button" class="btn-secondary hidden" style="padding:10px 16px; border-radius:12px; font-weight:700; color:#fca5a5">Remove photo</button>
+        <input id="groupPhotoInput" type="file" accept="image/*" class="hidden">
+      </div>
+      <div id="groupPeopleRows" style="display:grid; gap:8px"></div>
+      <button id="addPersonBtn" type="button" class="btn-secondary" style="padding:10px 16px; border-radius:12px; font-weight:700; align-self:start">+ Add person</button>
       <div style="display:flex; gap:8px; flex-wrap:wrap">
         <button id="saveGroupBtn" class="btn-primary" style="padding:13px 22px; border-radius:14px">Save group</button>
         <button id="cancelEditBtn" class="btn-secondary hidden" style="padding:13px 22px; border-radius:14px; font-weight:700">Cancel</button>
@@ -58,7 +67,7 @@
   </div>
 
   <script type="module">
-    import { el, showMsg, hideMsg, loadGroups, saveGroups } from './app-core.js';
+    import { el, showMsg, hideMsg, loadGroups, saveGroups, loadFavs, toggleFav, isFav, validIndianMobile } from './app-core.js';
     import { initCoin } from './coin.js';
 
     try { initCoin('coinCanvas'); } catch (e) { /* coin failed, page still works */ }
@@ -81,12 +90,12 @@
     function renderGroups() {
       const list = document.getElementById('groupList');
       list.textContent = '';
-      const groups = loadGroups();
+      const groups = loadGroups().slice().sort((a, b) => (isFav('group', b.id) ? 1 : 0) - (isFav('group', a.id) ? 1 : 0));
       if (!groups.length) {
         const empty = document.createElement('div');
         empty.className = 'dark-card';
         empty.style.cssText = 'padding:24px; text-align:center';
-        empty.appendChild(el('p', 'No groups yet. Create your first group above, e.g. your hostel friends. Dosti ka hisaab yahin se shuru hota hai.', 'text-sm'));
+        empty.appendChild(el('p', 'No groups yet. Create your first group above, e.g. your hostel friends.', 'text-sm'));
         list.appendChild(empty);
         return;
       }
@@ -96,15 +105,36 @@
         card.style.cssText = 'padding:22px; display:grid; gap:12px; animation-delay:' + (gi * 0.06) + 's';
         const head = document.createElement('div');
         head.style.cssText = 'display:flex; justify-content:space-between; align-items:center; gap:8px';
-        head.append(el('strong', g.name));
+        const titleWrap = document.createElement('div');
+        titleWrap.style.cssText = 'display:flex; align-items:center; gap:10px; min-width:0';
+        if (g.photo) {
+          const thumb = document.createElement('img');
+          thumb.src = g.photo;
+          thumb.alt = g.name;
+          thumb.style.cssText = 'width:44px; height:44px; border-radius:50%; object-fit:cover; flex:none';
+          titleWrap.appendChild(thumb);
+        }
+        titleWrap.appendChild(el('strong', g.name));
+        head.appendChild(titleWrap);
+        const right = document.createElement('div');
+        right.style.cssText = 'display:flex; align-items:center; gap:6px; flex:none';
         const count = el('span', `${g.people.length} people`, 'text-xs');
         count.style.color = 'var(--muted)';
-        head.appendChild(count);
+        right.appendChild(count);
+        const star = document.createElement('button');
+        star.type = 'button';
+        star.textContent = isFav('group', g.id) ? '★' : '☆';
+        star.setAttribute('aria-label', isFav('group', g.id) ? 'Remove from favourites' : 'Add to favourites');
+        star.style.cssText = 'background:none; border:none; font-size:22px; color:var(--green); cursor:pointer; padding:2px 6px; line-height:1';
+        star.addEventListener('click', () => { toggleFav('group', g.id); renderGroups(); });
+        right.appendChild(star);
+        head.appendChild(right);
         card.appendChild(head);
         const chips = document.createElement('div');
         chips.style.cssText = 'display:flex; flex-wrap:wrap; gap:8px';
         g.people.forEach((p) => {
-          const chip = el('span', p, 'cat-chip');
+          const phone = (g.phones && g.phones[p]) || '';
+          const chip = el('span', phone ? `${p} · ${phone}` : p, 'cat-chip');
           chips.appendChild(chip);
         });
         card.appendChild(chips);
@@ -124,11 +154,14 @@
         edit.style.cssText = 'padding:10px 16px; border-radius:12px; font-size:13px; font-weight:700';
         edit.addEventListener('click', () => {
           editingId = g.id;
+          editingPhoto = g.photo || '';
           document.getElementById('groupName').value = g.name;
-          document.getElementById('groupPeople').value = g.people.join(', ');
+          renderGroupPhotoPreview();
+          renderPeopleRows(g.people.map((p) => ({ name: p, phone: (g.phones && g.phones[p]) || '' })));
           document.getElementById('formTitle').textContent = 'Edit group';
           document.getElementById('cancelEditBtn').classList.remove('hidden');
           document.getElementById('groupName').focus();
+          window.scrollTo({ top: 0, behavior: 'smooth' });
         });
         const del = document.createElement('button');
         del.textContent = 'Delete';
@@ -146,37 +179,117 @@
       });
     }
 
+    // People rows: one row per person - name + optional phone number.
+    let editingPhoto = '';
+    function personRow(p) {
+      const row = document.createElement('div');
+      row.style.cssText = 'display:flex; gap:8px; align-items:center';
+      const name = document.createElement('input');
+      name.type = 'text';
+      name.className = 'field person-name';
+      name.placeholder = 'Name';
+      name.maxLength = 40;
+      name.value = (p && p.name) || '';
+      name.style.flex = '1';
+      const phone = document.createElement('input');
+      phone.type = 'tel';
+      phone.inputMode = 'numeric';
+      phone.className = 'field person-phone';
+      phone.placeholder = 'Phone (optional)';
+      phone.maxLength = 10;
+      phone.value = (p && p.phone) || '';
+      phone.style.flex = '1';
+      const rm = document.createElement('button');
+      rm.type = 'button';
+      rm.textContent = 'Remove';
+      rm.className = 'btn-secondary';
+      rm.style.cssText = 'padding:10px 12px; border-radius:12px; font-weight:700; flex:none';
+      rm.addEventListener('click', () => row.remove());
+      row.append(name, phone, rm);
+      return row;
+    }
+    function renderPeopleRows(list) {
+      const box = document.getElementById('groupPeopleRows');
+      box.textContent = '';
+      (list && list.length ? list : [{ name: '', phone: '' }, { name: '', phone: '' }]).forEach((p) => box.appendChild(personRow(p)));
+    }
+    function readPeopleRows() {
+      const rows = [...document.querySelectorAll('#groupPeopleRows > div')];
+      const seen = new Set();
+      const people = [];
+      const phones = {};
+      rows.forEach((row) => {
+        const name = row.querySelector('.person-name').value.trim();
+        const rawPhone = row.querySelector('.person-phone').value.trim();
+        if (!name || seen.has(name.toLowerCase())) return;
+        seen.add(name.toLowerCase());
+        people.push(name);
+        const digits = validIndianMobile(rawPhone);
+        if (digits) phones[name] = `+91${digits}`;
+        else if (rawPhone) phones[name] = rawPhone;
+      });
+      return { people, phones };
+    }
+    function renderGroupPhotoPreview() {
+      const img = document.getElementById('groupPhotoPreview');
+      if (editingPhoto) { img.src = editingPhoto; img.classList.remove('hidden'); } else img.classList.add('hidden');
+      document.getElementById('groupPhotoRemoveBtn').classList.toggle('hidden', !editingPhoto);
+    }
+    document.getElementById('addPersonBtn').addEventListener('click', () => {
+      document.getElementById('groupPeopleRows').appendChild(personRow({ name: '', phone: '' }));
+    });
+    document.getElementById('groupPhotoBtn').addEventListener('click', () => document.getElementById('groupPhotoInput').click());
+    document.getElementById('groupPhotoInput').addEventListener('change', async (e) => {
+      const file = e.target.files[0];
+      e.target.value = '';
+      if (!file || !file.type || !file.type.startsWith('image/')) return;
+      try {
+        const bmp = await createImageBitmap(file);
+        const max = 240;
+        const scale = Math.min(1, max / Math.max(bmp.width, bmp.height));
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.max(1, Math.round(bmp.width * scale));
+        canvas.height = Math.max(1, Math.round(bmp.height * scale));
+        canvas.getContext('2d').drawImage(bmp, 0, 0, canvas.width, canvas.height);
+        editingPhoto = canvas.toDataURL('image/jpeg', 0.7);
+        renderGroupPhotoPreview();
+      } catch { showMsg(msgBox, 'Could not read that photo. Try another one.'); }
+    });
+    document.getElementById('groupPhotoRemoveBtn').addEventListener('click', () => {
+      editingPhoto = '';
+      renderGroupPhotoPreview();
+    });
+    function resetGroupForm() {
+      editingId = null;
+      editingPhoto = '';
+      document.getElementById('groupName').value = '';
+      renderPeopleRows([]);
+      renderGroupPhotoPreview();
+      document.getElementById('formTitle').textContent = 'Make a group';
+      document.getElementById('cancelEditBtn').classList.add('hidden');
+    }
     document.getElementById('saveGroupBtn').addEventListener('click', () => {
       hideMsg(msgBox);
       const name = document.getElementById('groupName').value.trim();
-      const people = parsePeople(document.getElementById('groupPeople').value);
+      const { people, phones } = readPeopleRows();
       if (name.length < 2 || name.length > 40) { showMsg(msgBox, 'Enter a group name (2–40 characters).'); return; }
-      if (people.length < 2) { showMsg(msgBox, 'Add at least 2 people, separated by commas.'); return; }
+      if (people.length < 2) { showMsg(msgBox, 'Add at least 2 people.'); return; }
       const groups = loadGroups();
       if (editingId) {
         const g = groups.find((x) => x.id === editingId);
-        if (g) { g.name = name; g.people = people; }
+        if (g) { g.name = name; g.people = people; g.phones = phones; g.photo = editingPhoto || ''; }
         showMsg(msgBox, 'Group updated.', 'ok');
       } else {
-        groups.unshift({ id: 'grp_' + Math.random().toString(36).slice(2, 9), name, people, createdAt: new Date().toISOString() });
+        groups.unshift({ id: 'grp_' + Math.random().toString(36).slice(2, 9), name, people, phones, photo: editingPhoto || '', createdAt: new Date().toISOString() });
         showMsg(msgBox, 'Group saved.', 'ok');
       }
       saveGroups(groups);
-      editingId = null;
-      document.getElementById('groupName').value = '';
-      document.getElementById('groupPeople').value = '';
-      document.getElementById('formTitle').textContent = 'Make a group';
-      document.getElementById('cancelEditBtn').classList.add('hidden');
+      resetGroupForm();
       renderGroups();
     });
 
-    document.getElementById('cancelEditBtn').addEventListener('click', () => {
-      editingId = null;
-      document.getElementById('groupName').value = '';
-      document.getElementById('groupPeople').value = '';
-      document.getElementById('formTitle').textContent = 'Make a group';
-      document.getElementById('cancelEditBtn').classList.add('hidden');
-    });
+    document.getElementById('cancelEditBtn').addEventListener('click', resetGroupForm);
+    renderPeopleRows([]);
 
     renderGroups();
   </script>
@@ -229,7 +342,7 @@
       </div>
       <div class="footer-bottom">
         <span>&copy; 2026 BillBaato. All rights reserved.</span>
-        <span><a href="privacy.html">Privacy Policy</a> &nbsp;&middot;&nbsp; <a href="terms.html">Terms and Conditions</a></span>
+        <span><a href="privacy.html">Privacy Policy</a> &nbsp;&middot;&nbsp; <a href="terms.html">Terms and Conditions</a> &nbsp;&middot;&nbsp; <a href="admin.html" style="font-size:11px; opacity:.6">Admin</a></span>
       </div>
     </div>
   </footer>

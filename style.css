@@ -7,6 +7,7 @@
 @import url('https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Inter:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500;600&display=swap');
 
 :root {
+  color-scheme: light dark;
   --bg: #F3F5F0;
   --bg2: #E9EDE5;
   --card: #FFFFFF;
@@ -408,12 +409,18 @@ input, select, textarea { font-size: 16px; }
 .topnav.nav-open + .mobile-menu button:nth-child(7) { transition-delay: 0.35s; }
 
 /* ---- Footer: inverts to near-black, pale sage text, mint button ---- */
+/* ---- Footer full width (28 Nov 2026 fix): the footer was squeezed
+   into the middle of the page because on most pages it sat INSIDE the
+   narrow page container (max-w-3xl / max-w-lg). It now lives outside
+   that container (see each page) and spans the full width of the
+   screen, laptop and phone, signed in and signed out. Dark style kept. ---- */
 .site-footer {
   background: #010201; color: var(--sage-grey);
-  margin-top: 48px; padding: 48px 20px 28px;
+  margin-top: 32px; padding: 48px 32px 28px;
+  width: 100%;
 }
-.site-footer-inner { max-width: 1080px; margin: 0 auto; display: grid; gap: 32px; }
-.footer-grid { display: grid; grid-template-columns: 1.4fr 1fr 1fr 1.4fr; gap: 28px; }
+.site-footer-inner { max-width: none; margin: 0; display: grid; gap: 32px; }
+.footer-grid { display: grid; grid-template-columns: 1.4fr 1fr 1fr 1.4fr; gap: 32px; }
 .footer-brand { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 18px; color: #F3F5F0; text-decoration: none; }
 .footer-brand-mark {
   display: inline-flex; align-items: center; justify-content: center;
@@ -598,6 +605,7 @@ input, select, textarea { font-size: 16px; }
   .hero-grid h1 { margin-top: 8px !important; font-size: 28px !important; }
   .hero-grid .hero-cta { margin-top: 12px !important; }
   .footer-grid { grid-template-columns: 1fr; gap: 24px; }
+  .site-footer { padding: 40px 20px 24px; }
   .flow-row { grid-template-columns: 1fr 40px 1fr; }
   .flow-link-label { display: none; }
 }
@@ -615,6 +623,101 @@ input, select, textarea { font-size: 16px; }
   .coin-stage { width: 96px; height: 96px; }
   .otp-box { height: 44px; font-size: 18px; }
   .text-3xl { font-size: 24px; }
+}
+
+/* ---- Simplicity upgrade (28 Nov 2026): one main action per screen,
+   big buttons, short labels, no long scroll. The main action sits on the
+   first screen; everything else lives below it or on its own page. ---- */
+.first-screen {
+  min-height: calc(100svh - 150px);
+  display: grid; align-content: center; gap: 14px;
+}
+.simple-hero .coin-stage { width: 72px !important; height: 72px !important; }
+.simple-hero h1 { font-size: 30px; }
+.big-action {
+  width: 100%; max-width: 420px; margin: 0 auto;
+  padding: 18px 28px !important; font-size: 18px !important;
+  min-height: 56px;
+}
+.big-action-secondary {
+  display: block; margin: 10px auto 0; font-size: 14px; font-weight: 700;
+  color: var(--sage-dark); text-decoration: underline; text-underline-offset: 3px;
+}
+/* Sticky action bar: the main button stays visible while scrolling. */
+.sticky-action {
+  position: sticky; bottom: 12px; z-index: 40;
+  display: grid; gap: 8px; padding: 12px;
+  background: var(--card); border: 1px solid var(--card-border);
+  border-radius: 18px; box-shadow: 0 16px 36px -18px rgba(1, 2, 1, 0.35);
+}
+.sticky-action .sticky-total { display: flex; justify-content: space-between; align-items: baseline; }
+.sticky-action .sticky-total strong { font-family: var(--serif); font-size: 24px; }
+/* Short steps: one line each, no paragraphs to read. */
+.simple-steps { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+.simple-step { padding: 14px; text-align: center; }
+.simple-step b { display: block; font-size: 15px; margin-top: 4px; }
+.simple-step span { font-size: 12px; color: var(--muted); }
+/* Compact page spacing so the main action fits on one screen. */
+.page-wrap { gap: 16px; }
+main.page-wrap { padding-top: 8px; }
+.site-footer { margin-top: 32px; }
+
+/* ---- Scroll animation (28 Nov 2026): smooth, subtle fade + slide as
+   sections appear while scrolling. Slow and gentle only, never
+   over-the-top, no cursor animation. The .scroll-reveal rules below
+   already exist; this keeps them slow (0.6s) and adds a soft variant. ---- */
+.scroll-reveal {
+  transition: opacity 0.6s ease, transform 0.6s ease;
+}
+.scroll-reveal-soft {
+  opacity: 0; transform: translateY(10px);
+  transition: opacity 0.55s ease, transform 0.55s ease;
+}
+.scroll-reveal-soft.visible { opacity: 1; transform: none; }
+
+/* ---- Custom cursor (28 Nov 2026), like Vibe Checker: a small
+   sage-green dot + ring that follows the mouse smoothly and grows a
+   little over buttons/links. pointer-events: none, so it never blocks
+   a click. Hidden on touch devices (see cursor.js) and when the user
+   asks for reduced motion. ---- */
+.bb-cursor-dot, .bb-cursor-ring {
+  position: fixed; left: 0; top: 0; z-index: 9999;
+  pointer-events: none; border-radius: 50%;
+  opacity: 0; transition: opacity 0.25s ease, width 0.2s ease, height 0.2s ease, background 0.2s ease;
+  will-change: transform;
+}
+.bb-cursor-dot { width: 8px; height: 8px; background: var(--sage); }
+.bb-cursor-ring { width: 32px; height: 32px; border: 1.5px solid var(--sage); background: transparent; }
+.bb-cursor-dot.on, .bb-cursor-ring.on { opacity: 1; }
+.bb-cursor-ring.grow { width: 48px; height: 48px; background: rgba(97, 155, 123, 0.12); }
+.bb-cursor-dot.grow { width: 10px; height: 10px; }
+@media (pointer: fine) {
+  body, a, button, input, select, textarea, label { cursor: none; }
+}
+@media (pointer: coarse), (prefers-reduced-motion: reduce) {
+  .bb-cursor-dot, .bb-cursor-ring { display: none; }
+}
+
+/* ---- Menu-bar opening animation (28 Nov 2026): the mobile menu bar
+   slides + fades open smoothly instead of appearing instantly.
+   Applied when .topnav gets .nav-open (nav.js). Light and fast. ---- */
+@keyframes menuBarOpen {
+  from { opacity: 0; transform: translateY(-10px) scale(0.98); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+.topnav.nav-open + .mobile-menu {
+  animation: menuBarOpen 0.35s ease both;
+}
+.topnav.nav-open + .mobile-menu a,
+.topnav.nav-open + .mobile-menu button.mobile-signout {
+  animation: menuBarOpen 0.3s ease both;
+}
+
+@media (max-width: 640px) {
+  .simple-steps { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .simple-hero h1 { font-size: 26px !important; }
+  .first-screen { min-height: calc(100svh - 130px); }
+  .big-action { font-size: 17px !important; }
 }
 
 /* ---- Dark mode: same sage theme, dark version ---- */

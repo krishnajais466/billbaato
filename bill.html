@@ -21,6 +21,8 @@
   <nav class="topnav rise" aria-label="Main navigation"><a href="index.html" class="nav-brand"><span class="nav-brand-mark">₹</span> BillBaato</a> <div class="nav-links" id="navLinks"><a href="index.html">Home</a> <a href="host.html">Host a Bill</a> <a href="groups.html">Groups</a> <a href="history.html">History</a> <a href="summary.html">This Month</a> <a href="account.html">My Account</a> <a href="login.html" class="nav-signin" id="navSignInLink">Sign in</a><button type="button" class="nav-signout" id="navSignOutLink" hidden>Sign out</button></div> <button id="themeToggle" type="button">Dark mode</button> <button id="navToggle" class="nav-toggle" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="mobileMenu"><span></span><span></span><span></span></button></nav>
 <div class="mobile-menu" id="mobileMenu"><a href="index.html">Home</a><a href="host.html">Host a Bill</a><a href="groups.html">Groups</a><a href="history.html">History</a><a href="summary.html">This Month</a><a href="account.html">My Account</a><a href="login.html" class="mobile-signin" id="mobileSignInLink">Sign in</a><button type="button" class="mobile-signout" id="navSignOut" hidden>Sign out</button></div>
 <script src="nav.js"></script>
+<script src="protect.js"></script>
+<script src="cursor.js"></script>
 <script src="skeleton.js"></script>
 
 
@@ -42,7 +44,7 @@
     <div class="dark-card rise rise-1" style="padding:24px; display:grid; gap:12px" id="settleSummaryCard">
       <div style="display:flex; justify-content:space-between; align-items:center">
         <h2 class="text-base font-extrabold" style="margin:0">Who owes whom</h2>
-        <a href="#" id="openSettleLink" class="btn-secondary" style="padding:8px 14px; border-radius:12px; font-size:12px; font-weight:700; text-decoration:none">Settle →</a>
+        <a href="#" id="openSettleLink" class="btn-primary" style="padding:12px 20px; border-radius:14px; font-size:14px; font-weight:700; text-decoration:none">Pay now</a>
       </div>
       <div id="transferList" style="display:grid; gap:8px"></div>
       <p class="text-xs" style="color:var(--muted); margin:0">No maths for you. This is all you need to know.</p>
@@ -52,8 +54,8 @@
          No money moves inside BillBaato: the Pay button just opens your
          own payment app with the amount ready. -->
     <div class="dark-card rise rise-1 hidden" style="padding:24px; display:grid; gap:12px" id="payCard">
-      <h2 class="text-base font-extrabold" style="margin:0">How to pay</h2>
-      <p class="text-xs" style="color:var(--muted); margin:0">1. Tap <strong>Pay now</strong> next to what you owe - your payment app opens with the amount ready. Check it and pay there.<br>2. Or scan the QR code below with any payment app.<br>3. Tap <strong>Download QR code</strong> to save it on your phone.</p>
+      <h2 class="text-base font-extrabold" style="margin:0">Pay</h2>
+      <p class="text-xs" style="color:var(--muted); margin:0">Tap Pay now, or scan the QR code.</p>
       <div id="payQrWrap" class="hidden" style="display:grid; gap:10px; justify-items:start">
         <img id="payQrImg" alt="Host's payment QR code" style="width:180px; height:180px; object-fit:contain; border-radius:12px; background:#fff; padding:8px">
         <a id="payQrDownload" class="btn-secondary" style="padding:10px 18px; border-radius:12px; font-size:13px; font-weight:700; text-decoration:none" download="billbaato-qr.png">Download QR code</a>
@@ -69,7 +71,7 @@
         <h2 class="text-base font-extrabold" style="margin:0">People and reminders</h2>
         <button id="remindAllBtn" class="btn-primary" style="padding:9px 16px; border-radius:12px; font-size:13px">Remind all</button>
       </div>
-      <p class="text-xs" style="color:var(--muted); margin:0">Add a person with their name and phone number. You can see what they owe. Tap Remind to open WhatsApp with a message ready. You tap Send in WhatsApp. Nothing is sent on its own.</p>
+      <p class="text-xs" style="color:var(--muted); margin:0">Add a person. Tap Remind to open WhatsApp.</p>
       <div style="display:grid; gap:8px">
         <div class="row-wrap" style="display:flex; gap:8px">
           <input id="personName" type="text" list="billPeopleList" class="field" placeholder="Person's name" maxlength="40" style="flex:1">
@@ -77,7 +79,7 @@
           <input id="personPhone" type="tel" inputmode="tel" autocomplete="tel" class="field" placeholder="+91 98765 43210" style="flex:1">
           <button id="addPersonBtn" class="btn-primary" style="padding:12px 18px; border-radius:14px; font-size:14px">Add person</button>
         </div>
-        <p class="text-xs" style="color:var(--muted); margin:0">Add the country code, like +91 98765 43210. If you type 10 digits, +91 is added for you.</p>
+        
       </div>
       <div id="peopleList" style="display:grid; gap:8px"></div>
     </div>

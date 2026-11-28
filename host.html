@@ -32,6 +32,8 @@
   <nav class="topnav rise" aria-label="Main navigation"><a href="index.html" class="nav-brand"><span class="nav-brand-mark">₹</span> BillBaato</a> <div class="nav-links" id="navLinks"><a href="index.html">Home</a> <a href="host.html" class="active">Host a Bill</a> <a href="groups.html">Groups</a> <a href="history.html">History</a> <a href="summary.html">This Month</a> <a href="account.html">My Account</a> <a href="login.html" class="nav-signin" id="navSignInLink">Sign in</a><button type="button" class="nav-signout" id="navSignOutLink" hidden>Sign out</button></div> <button id="themeToggle" type="button">Dark mode</button> <button id="navToggle" class="nav-toggle" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="mobileMenu"><span></span><span></span><span></span></button></nav>
 <div class="mobile-menu" id="mobileMenu"><a href="index.html">Home</a><a href="host.html" class="active">Host a Bill</a><a href="groups.html">Groups</a><a href="history.html">History</a><a href="summary.html">This Month</a><a href="account.html">My Account</a><a href="login.html" class="mobile-signin" id="mobileSignInLink">Sign in</a><button type="button" class="mobile-signout" id="navSignOut" hidden>Sign out</button></div>
 <script src="nav.js"></script>
+<script src="protect.js"></script>
+<script src="cursor.js"></script>
 <script src="skeleton.js"></script>
 <script src="scroll-reveal.js" defer></script>
 <script type="module" src="nav-auth.js"></script>
@@ -58,18 +60,23 @@
     <div id="guestNote" class="msg msg-info hidden">You are a guest. This bill stays only on this phone. <a href="login.html">Sign in</a> to save it online.</div>
     <div id="hostMsg" class="msg msg-error hidden" role="alert"></div>
 
-    <section class="rise rise-1" style="display:grid; gap:16px">
+    <section class="rise rise-1" style="display:grid; gap:12px">
       <div class="dark-card" style="padding:22px">
         <p class="text-xs font-semibold uppercase" style="color:var(--muted)">Total Bill</p>
         <h2 id="displayTotal" class="money text-3xl font-extrabold" style="margin:6px 0">₹0.00</h2>
         <span id="itemCountBadge" class="inline-block text-xs px-3 py-1 rounded-full" style="background:rgba(34,197,94,.15); color:#86efac; border:1px solid rgba(34,197,94,.3)">0 Items Added</span>
         <p id="perPersonHint" class="text-xs" style="color:var(--muted); margin:8px 0 0">Add items to see what each person pays.</p>
       </div>
+      <!-- One tap to start: photo first, then add an item. No reading needed. -->
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px">
+        <button type="button" class="btn-primary" style="padding:16px 10px; border-radius:16px; font-size:16px" onclick="document.getElementById('cameraBtn').click()">Take photo</button>
+        <button type="button" class="btn-secondary" style="padding:16px 10px; border-radius:16px; font-size:16px; font-weight:700" onclick="document.getElementById('addItemBtn').click()">Add item</button>
+      </div>
     </section>
 
     <main class="dark-card rise rise-2 stack" style="padding:24px; display:grid; gap:24px">
       <div>
-        <label class="block text-sm font-bold mb-2">Step 1 - How do you want to split it?</label>
+        <label class="block text-sm font-bold mb-2">Split</label>
         <div class="grid grid-cols-2 gap-3 mode-grid" style="display:grid; grid-template-columns:1fr 1fr; gap:12px">
           <button id="modeEqualBtn" class="btn-primary" type="button" aria-pressed="true" style="padding:14px; border-radius:14px; font-size:14px">Split equally</button>
           <button id="modeItemBtn" class="btn-secondary" type="button" aria-pressed="false" style="padding:14px; border-radius:14px; font-size:14px; font-weight:700">Pay for what you had</button>
@@ -80,7 +87,7 @@
       </div>
 
       <div style="border-top:1px solid rgba(255,255,255,.08); padding-top:22px; display:grid; gap:12px">
-        <label class="block text-sm font-bold" for="peopleNames">Step 2 - Who is sharing this bill?</label>
+        <label class="block text-sm font-bold" for="peopleNames">People</label>
         <div class="flex gap-2 row-wrap" style="display:flex; gap:8px">
           <select id="groupPicker" class="field" style="flex:1; max-width:220px">
             <option value="">No saved group</option>
@@ -98,8 +105,8 @@
       <div style="border-top:1px solid rgba(255,255,255,.08); padding-top:22px">
         <div class="flex justify-between items-center mb-4 row-wrap" style="display:flex; justify-content:space-between; align-items:center">
           <div>
-            <label class="block text-sm font-bold">Step 3 - Add the food items</label>
-            <p class="text-xs" style="color:var(--muted)">Take a photo of the bill, or pick one from your photos. The items fill in on their own.</p>
+            <label class="block text-sm font-bold">Items</label>
+            
             <!-- Receipt reader status (26 Nov 2026 fix): nothing downloads
                  until a photo is picked. Gemini reads the bill first on the
                  live site; the on-device reader is only a fallback. -->
@@ -153,8 +160,8 @@
            add here. Nothing is charged inside the app - friends pay in
            their own payment app. -->
       <div style="border-top:1px solid rgba(255,255,255,.08); padding-top:22px; display:grid; gap:12px">
-        <label class="block text-sm font-bold">Step 4 - How do you want to get paid? (you can skip this)</label>
-        <p class="text-xs" style="color:var(--muted); margin:0">This is the QR code your friends will see on the bill page. Scan it with any payment app to pay you.</p>
+        <label class="block text-sm font-bold">Get paid (skip if you want)</label>
+        
         <div id="hostQrPreviewWrap" style="display:grid; gap:6px; justify-items:start">
           <img id="hostQrPreview" alt="Your payment QR code" style="width:180px; height:180px; object-fit:contain; border-radius:12px; background:#fff; padding:8px">
           <p id="hostQrNote" class="text-xs" style="color:var(--muted); margin:0">This is the QR code your friends will see. Anyone with the bill link can see it.</p>
@@ -169,7 +176,8 @@
         </div>
       </div>
 
-      <div style="border-top:1px solid rgba(255,255,255,.08); padding-top:22px">
+      <div class="sticky-action" style="border-top:1px solid rgba(255,255,255,.08); padding-top:12px">
+        <div class="sticky-total"><span class="text-sm font-bold" style="color:var(--muted)">Total</span><strong id="stickyTotal" class="money">₹0.00</strong></div>
         <button id="saveBillBtn" class="btn-primary w-full" style="width:100%; padding:16px; border-radius:16px; font-size:16px">Make the bill link</button>
         <div id="shareBox" class="hidden" style="margin-top:16px; padding:16px; border-radius:16px; background:rgba(0,0,0,.5); border:1px solid rgba(34,197,94,.4)">
           <p class="text-xs font-semibold" style="color:#86efac; margin:0 0 8px">Send this link to your friends:</p>
@@ -182,7 +190,9 @@
       </div>
     </main>
 
-  <footer class="site-footer">
+    </div>
+
+<footer class="site-footer">
     <div class="site-footer-inner">
       <div class="footer-grid">
         <div>
@@ -221,8 +231,6 @@
       </div>
     </div>
   </footer>
-
-  </div>
 
   <!-- Live camera modal: opened by "Take Photo". getUserMedia needs HTTPS
        (Netlify serves HTTPS) and the camera permission. -->
@@ -571,6 +579,7 @@
         }
       });
       document.getElementById('displayTotal').textContent = formatINR(total);
+      var _st = document.getElementById('stickyTotal'); if (_st) _st.textContent = formatINR(total);
       var _dt = document.getElementById('displayTotal'); _dt.classList.remove('total-pop'); void _dt.offsetWidth; _dt.classList.add('total-pop');
       document.getElementById('itemCountBadge').textContent = `${items.length} Item${items.length === 1 ? '' : 's'} Added`;
       const names = getPeopleNames();

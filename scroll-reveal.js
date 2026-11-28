@@ -1,5 +1,6 @@
-// Scroll-reveal animations for every BillBaato page (20 Nov 2026).
-// Slow, subtle slide-up + fade as cards enter the viewport while scrolling.
+// Scroll animation for every BillBaato page (20 Nov 2026, kept simple
+// 28 Nov 2026): smooth, subtle fade + slide as sections appear while
+// scrolling. Slow and gentle only (0.6s), never over-the-top.
 // Plain script (no Firebase, no modules) so it works on every page, even
 // if a page's module script fails. The hidden state is only added BY this
 // script - if it never loads, or JS is off, everything stays visible.
@@ -12,7 +13,7 @@
 // Respects prefers-reduced-motion: the CSS shows everything at once.
 (function () {
   var RISE_DELAYS = { 'rise-1': 0.05, 'rise-2': 0.16, 'rise-3': 0.28, 'rise-4': 0.4, 'rise-5': 0.52, 'rise-6': 0.64 };
-  var SELECTOR = '.dark-card, .steps-grid, .transfer-row, .site-footer';
+  var SELECTOR = '.dark-card, .steps-grid, .simple-steps, .transfer-row, .site-footer, .scroll-reveal-soft';
 
   function prepare(el, index) {
     if (el.classList.contains('scroll-reveal') || el.classList.contains('scroll-reveal-done')) return;

@@ -36,6 +36,8 @@
     window.location.href = 'login.html';
   }
 
+  /* Menu-bar opening animation (28 Nov 2026): adding .nav-open starts
+     the menuBarOpen slide + fade animation in style.css. */
   function open() {
     nav.classList.add('nav-open');
     btn.classList.add('open');
@@ -101,10 +103,16 @@
    not picked a theme by hand. The manual toggle stores a choice, and
    that stored choice always wins. */
 (function () {
+  /* System theme (28 Nov 2026): default is always the device's system
+     setting. No stored choice -> follow the system live, on every load
+     and whenever the system mode changes. The header toggle is only an
+     override: once tapped it stores a choice, and that choice wins
+     until the user clears it (site data). */
   try {
     if (localStorage.getItem('billbaato_theme')) return;
     var mq = window.matchMedia('(prefers-color-scheme: dark)');
     var apply = function () { document.body.classList.toggle('dark', mq.matches); };
+    apply();
     if (mq.addEventListener) mq.addEventListener('change', apply);
   } catch (e) { /* ignore */ }
 })();

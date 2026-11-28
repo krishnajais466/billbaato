@@ -1,7 +1,7 @@
-// BillBaato — receipt scan with Gemini (free tier, Google AI Studio).
+// BillBaato - receipt scan with Gemini (free tier, Google AI Studio).
 // The API key is NEVER in this file or in the frontend. It lives in the
 // Netlify environment variable GEMINI_API_KEY (Site settings > Environment
-// variables). Locally, put it in .env — .env is gitignored, never pushed.
+// variables). Locally, put it in .env - .env is gitignored, never pushed.
 // Model: gemini-3.5-flash-lite (live since 21 Jul 2026; Gemini 2.5 Flash
 // routes to it from 1 Dec 2026). Override with GEMINI_MODEL if needed.
 // If the key is not set, this returns 501 and the frontend falls back to
@@ -13,16 +13,30 @@ const PROMPT = [
   "Read this Indian restaurant / cafe receipt photo and return ONLY structured JSON.",
   "Extract every food/drink line item with its name, quantity (default 1) and price in rupees.",
   "IMPORTANT: price is the LINE TOTAL for that item (unit price x qty), not the unit price.",
-  "Example: Mutton biriyani, qty 4, unit 400 — price must be 1600, not 400.",
+  "Example: Mutton biriyani, qty 4, unit 400 - price must be 1600, not 400.",
   "Also extract: merchant name, bill date if printed, subtotal, CGST, SGST, service charge,",
-  "discount, and grand total — use 0 when a field is not printed, never guess a number.",
+  "discount, and grand total - use 0 when a field is not printed, never guess a number.",
   "Do not include tax or service charge as line items. Do not add items that are not on the receipt.",
   "Return JSON in exactly this shape:",
   '{"merchant":"","date":"","items":[{"name":"","qty":1,"price":0}],"subtotal":0,"cgst":0,"sgst":0,"service_charge":0,"discount":0,"total":0}',
 ].join(" ");
 
 function json(statusCode, obj) {
-  return { statusCode, headers: { "Content-Type": "application/json" }, body: JSON.stringify(obj) };
+  return {
+    statusCode,
+    headers: {
+      "Content-Type": "application/json",
+      // CORS: the Vercel site calls this live Netlify function directly
+      // from the browser, so it must answer cross-origin requests.
+      // (Until this file is redeployed on Netlify, the Vercel site
+      // reaches it through the server-side proxy in api/scan-receipt.js,
+      // which has no CORS problem.)
+      "Access-Control-Allow-Origin": "*",
+      "Access-Control-Allow-Methods": "POST, OPTIONS",
+      "Access-Control-Allow-Headers": "Content-Type",
+    },
+    body: JSON.stringify(obj),
+  };
 }
 
 function parseGeminiText(text) {
@@ -59,6 +73,8 @@ function parseGeminiText(text) {
 }
 
 exports.handler = async (event) => {
+  // CORS preflight from the Vercel site (or any other origin).
+  if (event.httpMethod === "OPTIONS") return json(204, {});
   if (event.httpMethod !== "POST") return json(405, { error: "method-not-allowed" });
   const apiKey = process.env.GEMINI_API_KEY;
   if (!apiKey) return json(501, { error: "gemini-not-configured" });
@@ -80,7 +96,7 @@ exports.handler = async (event) => {
   // 26 Nov 2026 fix (audit S1): Gemini expects camelCase inlineData /
   // mimeType. The old snake_case inline_data / mime_type was dropped by
   // Google, so Gemini got a text-only prompt with NO photo and returned
-  // no items — that was the real reason scanning never worked.
+  // no items - that was the real reason scanning never worked.
   const url = `https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent`;
   let resp;
   try {

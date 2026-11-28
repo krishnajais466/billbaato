@@ -1,6 +1,6 @@
-/* BillBaato — interactive 3D golden rupee coin (Three.js).
+/* BillBaato - interactive 3D golden rupee coin (Three.js).
    The coin slowly spins, floats, and tilts toward the mouse / finger.
-   If Three.js fails to load, the page still works — the coin is decoration only. */
+   If Three.js fails to load, the page still works - the coin is decoration only. */
 export function initCoin(canvasId) {
   const canvas = document.getElementById(canvasId);
   if (!canvas || typeof THREE === 'undefined') return;
@@ -19,7 +19,7 @@ export function initCoin(canvasId) {
   rim.position.set(-4, -2, -3);
   scene.add(rim);
 
-  // ₹ drawn on a canvas texture — no image files needed.
+  // ₹ drawn on a canvas texture - no image files needed.
   function faceTexture() {
     const c = document.createElement('canvas');
     c.width = 512; c.height = 512;
@@ -101,7 +101,7 @@ export function initCoin(canvasId) {
   }
   tick();
 
-  // Pause when the tab is hidden — saves battery.
+  // Pause when the tab is hidden - saves battery.
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) cancelAnimationFrame(raf);
     else tick();

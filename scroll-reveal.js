@@ -1,8 +1,8 @@
 // Scroll-reveal animations for every BillBaato page (20 Nov 2026).
-// Big, visible slide-up + fade as cards enter the viewport while scrolling.
+// Slow, subtle slide-up + fade as cards enter the viewport while scrolling.
 // Plain script (no Firebase, no modules) so it works on every page, even
 // if a page's module script fails. The hidden state is only added BY this
-// script — if it never loads, or JS is off, everything stays visible.
+// script - if it never loads, or JS is off, everything stays visible.
 //
 // What it animates: every .dark-card and .steps-grid on the page, plus
 // cards added later by JS (MutationObserver re-scans). Cards that already
@@ -12,7 +12,7 @@
 // Respects prefers-reduced-motion: the CSS shows everything at once.
 (function () {
   var RISE_DELAYS = { 'rise-1': 0.05, 'rise-2': 0.16, 'rise-3': 0.28, 'rise-4': 0.4, 'rise-5': 0.52, 'rise-6': 0.64 };
-  var SELECTOR = '.dark-card, .steps-grid';
+  var SELECTOR = '.dark-card, .steps-grid, .transfer-row, .site-footer';
 
   function prepare(el, index) {
     if (el.classList.contains('scroll-reveal') || el.classList.contains('scroll-reveal-done')) return;

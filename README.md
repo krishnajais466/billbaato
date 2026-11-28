@@ -3,7 +3,7 @@
 Rebuilt from Krishna's **original BillBaato files** (`~/workspace/billbaato-original/`):
 login, host dashboard, pay page, admin console, Firebase config and the
 Cashfree Cloud Function. Same features and flow — redesigned in a premium
-dark-green theme with an interactive 3D golden rupee coin, unique
+pale sage theme with an interactive 3D golden rupee coin, unique
 animations, and every security feature a developer needs.
 
 **November 2026 rebuild:** payment entry was removed (no UPI ID, no
@@ -87,7 +87,7 @@ Setup (free, no card):
    and reads the key only from Netlify's environment.
 
 ## Design
-Premium dark-green theme: near-black green background, glass cards, gold
+Premium pale sage theme: near-black green background, glass cards, gold
 ₹ accents, Plus Jakarta Sans. The **interactive 3D golden rupee coin**
 (`coin.js`, Three.js) slowly spins, floats and tilts toward your mouse or
 finger on the login, host and pay pages. Login card rises in, buttons lift
@@ -174,7 +174,7 @@ when tapped — never automatically.
 - `firebase-config.js` — original Firebase config + Auth/Firestore/Functions exports
 - `app-core.js` — shared security helpers (escaping, validation, rate limits, guest store)
 - `coin.js` — interactive 3D golden rupee coin (Three.js)
-- `style.css` — dark-green premium theme, animations
+- `style.css` — pale sage premium theme, animations
 - `firestore.rules` — Firestore security rules for the real data model
 - `functions-index.js` — Cloud Functions source (deploy as `functions/index.js`)
 - `netlify.toml` — security headers for Netlify

@@ -1,7 +1,7 @@
-/* BillBaato nav auth state (20 Nov 2026) — module, loads right after nav.js
+/* BillBaato nav auth state (20 Nov 2026) - module, loads right after nav.js
    on all 11 pages. Listens to Firebase auth and tells nav.js (plain script)
    whether a user is signed in, so the header + hamburger menu show ONLY
-   "Sign in" (signed out) or ONLY "Sign out" (signed in) — never both.
+   "Sign in" (signed out) or ONLY "Sign out" (signed in) - never both.
    Guest mode is NOT signed in: guests see "Sign in" too.
    Also registers a fallback window.__bb_signOut. Pages with their own
    working sign-out (account.html, host.html) overwrite it with theirs,

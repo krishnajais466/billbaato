@@ -1,17 +1,17 @@
 /**
  * BillBaato Cloud Functions (deploy with: firebase deploy --only functions)
  *
- * SECURITY — read before deploying:
+ * SECURITY - read before deploying:
  * - Cashfree keys come ONLY from environment config (never hardcoded):
  *     firebase functions:config:set cashfree.app_id="..." cashfree.secret="..."
  * - NOTE: payment entry was removed from the BillBaato app (no UPI ID,
  *   no "I Have Paid" button anywhere). verifyUpiId below is therefore
- *   UNUSED by the app and kept only for reference — do not deploy it
+ *   UNUSED by the app and kept only for reference - do not deploy it
  *   unless payment entry comes back.
  * - verifyUpiId REQUIRES a signed-in user (context.auth). Anonymous calls are rejected.
  * - There is NO mock fallback: if Cashfree cannot verify the VPA, the call
  *   returns an error instead of pretending the UPI ID is valid.
- *   The old code returned valid:true on any error — that was unsafe and is removed.
+ *   The old code returned valid:true on any error - that was unsafe and is removed.
  * - listBills is the ONLY way the admin console can list bills: it checks the
  *   admins/{uid} allow-list with the Admin SDK (rules deny list queries).
  */

@@ -4,10 +4,12 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://www.gstatic.com https://cdn.jsdelivr.net https://www.google.com https://www.recaptcha.net 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; connect-src 'self' https://*.googleapis.com https://*.firebaseio.com https://*.firebaseapp.com wss://*.firebaseio.com; img-src 'self' data:; frame-src 'self' https://*.firebaseapp.com https://www.google.com https://www.recaptcha.net;">
-  <title>Opening your bill — BillBaato</title>
+  <title>Opening your bill - BillBaato</title>
+  <meta name="description" content="Opening your bill on BillBaato.">
+  <link rel="icon" type="image/svg+xml" href="favicon.svg">
   <link rel="stylesheet" href="style.css">
   <script>
-    // Safety net (20 Nov 2026): there is no "hostbill" page in BillBaato —
+    // Safety net (20 Nov 2026): there is no "hostbill" page in BillBaato -
     // the bill page is bill.html. A shared link that says hostbill.html
     // (e.g. typed or copied wrong) used to land on a 404. This page
     // sends it straight to the real bill page, keeping the same billId.
@@ -23,7 +25,7 @@
 </head>
 <body>
   <script>
-    (function () { try { if (localStorage.getItem('billbaato_theme') === 'light') document.body.classList.add('light'); } catch (e) { /* ignore */ } })();
+    (function () { try { var s = localStorage.getItem('billbaato_theme'); if (s === 'dark' || (!s && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches)) document.body.classList.add('dark'); } catch (e) { /* ignore */ } })();
   </script>
   <div class="particles" id="particles"></div>
 
@@ -38,7 +40,7 @@
         <a href="index.html" class="btn-secondary" style="padding:12px; border-radius:14px; text-decoration:none; display:block; font-weight:700">Go home</a>
       </div>
       <p class="rise rise-4" style="color:var(--muted); font-size:12px; margin:20px 0 0">
-        BillBaato — Split bills with friends, settle up effortlessly.
+        BillBaato - Split bills with friends, settle up effortlessly.
       </p>
     </div>
   </main>

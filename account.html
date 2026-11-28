@@ -4,19 +4,26 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://www.gstatic.com https://cdn.jsdelivr.net 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; connect-src 'self' https://*.googleapis.com https://*.firebaseio.com https://*.firebaseapp.com wss://*.firebaseio.com; img-src 'self' data: https://lh3.googleusercontent.com; frame-src 'self' https://*.firebaseapp.com;">
-  <title>BillBaato — My Account</title>
+  <title>BillBaato - My Account</title>
+  <meta name="description" content="Your BillBaato account. Your name, email and sign-in details.">
+  <link rel="icon" type="image/svg+xml" href="favicon.svg">
   <link rel="stylesheet" href="style.css">
   <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
 </head>
 <body>
   <script>
-    (function () { try { if (localStorage.getItem('billbaato_theme') === 'light') document.body.classList.add('light'); } catch (e) { /* ignore */ } })();
+    (function () { try { var s = localStorage.getItem('billbaato_theme'); if (s === 'dark' || (!s && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches)) document.body.classList.add('dark'); } catch (e) { /* ignore */ } })();
   </script>
+  <noscript><style>.skeleton-screen { display: none; }</style></noscript>
+  <div class="skeleton-screen" id="skeletonScreen" aria-hidden="true"><div class="sk-wrap"><div class="sk sk-nav"></div><div class="sk sk-title"></div><div class="sk sk-line"></div><div class="sk sk-card"></div></div></div>
   <div class="particles" id="particles"></div>
 
-  <nav class="topnav rise" aria-label="Main navigation"><a href="index.html" class="nav-brand"><span class="nav-brand-mark">₹</span> BillBaato</a> <div class="nav-links" id="navLinks"><a href="index.html">Home</a> <a href="groups.html">Groups</a> <a href="history.html">History</a> <a href="summary.html">This Month</a> <a href="account.html" class="active">My Account</a><a href="login.html" class="nav-signin" id="navSignInLink">Sign in</a><button type="button" class="nav-signout" id="navSignOutLink" hidden>Sign out</button></div> <button id="themeToggle" type="button">Light mode</button> <button id="navToggle" class="nav-toggle" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="mobileMenu"><span></span><span></span><span></span></button></nav>
-<div class="mobile-menu" id="mobileMenu"><a href="index.html">Home</a><a href="groups.html">Groups</a><a href="history.html">History</a><a href="summary.html">This Month</a><a href="account.html" class="active">My Account</a><a href="login.html" class="mobile-signin" id="mobileSignInLink">Sign in</a><button type="button" class="mobile-signout" id="navSignOut" hidden>Sign out</button></div>
+  <nav class="topnav rise" aria-label="Main navigation"><a href="index.html" class="nav-brand"><span class="nav-brand-mark">₹</span> BillBaato</a> <div class="nav-links" id="navLinks"><a href="index.html">Home</a> <a href="host.html">Host a Bill</a> <a href="groups.html">Groups</a> <a href="history.html">History</a> <a href="summary.html">This Month</a> <a href="account.html" class="active">My Account</a> <a href="login.html" class="nav-signin" id="navSignInLink">Sign in</a><button type="button" class="nav-signout" id="navSignOutLink" hidden>Sign out</button></div> <button id="themeToggle" type="button">Dark mode</button> <button id="navToggle" class="nav-toggle" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="mobileMenu"><span></span><span></span><span></span></button></nav>
+<div class="mobile-menu" id="mobileMenu"><a href="index.html">Home</a><a href="host.html">Host a Bill</a><a href="groups.html">Groups</a><a href="history.html">History</a><a href="summary.html">This Month</a><a href="account.html" class="active">My Account</a><a href="login.html" class="mobile-signin" id="mobileSignInLink">Sign in</a><button type="button" class="mobile-signout" id="navSignOut" hidden>Sign out</button></div>
 <script src="nav.js"></script>
+<script src="skeleton.js"></script>
+
+
 <script src="scroll-reveal.js" defer></script>
 <script type="module" src="nav-auth.js"></script>
 
@@ -44,19 +51,19 @@
         <img id="acctPhoto" class="acct-photo hidden" alt="Profile photo" width="72" height="72">
         <div id="acctInitial" class="acct-initial" aria-hidden="true">?</div>
         <div style="min-width:0">
-          <div id="acctNameBig" class="text-lg font-extrabold" style="overflow-wrap:anywhere">—</div>
-          <div id="acctEmailSmall" class="text-sm" style="color:var(--muted); overflow-wrap:anywhere">—</div>
+          <div id="acctNameBig" class="text-lg font-extrabold" style="overflow-wrap:anywhere">-</div>
+          <div id="acctEmailSmall" class="text-sm" style="color:var(--muted); overflow-wrap:anywhere">-</div>
         </div>
       </div>
       <div style="display:grid; gap:10px; font-size:14px">
         <div class="detail-row" style="display:flex; justify-content:space-between; gap:12px; padding-bottom:10px; border-bottom:1px solid rgba(255,255,255,.08)">
-          <span style="color:var(--muted)">Name</span><strong id="acctName">—</strong>
+          <span style="color:var(--muted)">Name</span><strong id="acctName">-</strong>
         </div>
         <div class="detail-row" style="display:flex; justify-content:space-between; gap:12px; padding-bottom:10px; border-bottom:1px solid rgba(255,255,255,.08)">
-          <span style="color:var(--muted)">Email</span><strong id="acctEmail">—</strong>
+          <span style="color:var(--muted)">Email</span><strong id="acctEmail">-</strong>
         </div>
         <div class="detail-row" style="display:flex; justify-content:space-between; gap:12px">
-          <span style="color:var(--muted)">Phone</span><strong id="acctPhone">—</strong>
+          <span style="color:var(--muted)">Phone</span><strong id="acctPhone">-</strong>
         </div>
       </div>
       <p class="text-xs" style="color:var(--muted); margin:0">Signed in as <span id="acctUid" style="font-family:monospace"></span></p>
@@ -84,7 +91,7 @@
     const msgBox = document.getElementById('acctMsg');
     let currentUser = null;
 
-    // Module loaded — clear any watchdog banner that fired while the
+    // Module loaded - clear any watchdog banner that fired while the
     // Firebase SDK was still downloading on a slow connection (see the
     // watchdog at the bottom of this page). The flag is set here, at the
     // top of the module, so the watchdog never fires after this point.
@@ -94,7 +101,7 @@
     // ---- Sign out is wired FIRST, before anything that could fail ----
     // (20 Nov 2026 fix: the old handler lived at the bottom of the module
     // and swallowed sign-out errors, so a failed sign-out looked like a
-    // dead button — the user stayed signed in and was bounced back.)
+    // dead button - the user stayed signed in and was bounced back.)
     // If signOut fails (e.g. no connection) the error is SHOWN and the
     // user stays on this page instead of being sent to login while still
     // signed in. window.__bb_signOut lets the hamburger menu's Sign out
@@ -115,7 +122,7 @@
     document.getElementById('signOutBtn').addEventListener('click', doSignOut);
     // (window.__bb_account_ready is set at the top of this module.)
 
-    // The coin is decoration only — if 3D fails, the page must still work.
+    // The coin is decoration only - if 3D fails, the page must still work.
     try { initCoin('coinCanvas'); } catch (e) { /* coin failed, page still works */ }
     const pWrap = document.getElementById('particles');
     for (let i = 0; i < 10; i++) {
@@ -132,7 +139,7 @@
     // before the sign-up form saved a name) showed "Not set" for the name
     // and nothing useful for the phone. Now: fill name from displayName,
     // else the name saved on this device at sign-up, else the email
-    // prefix — never blank. Phone shows "Not added" when none is linked
+    // prefix - never blank. Phone shows "Not added" when none is linked
     // (OTP linking is gone). Google users also get their Google profile
     // photo; everyone else gets a circle with the first letter of their
     // name. The details render from the cached profile at once (see
@@ -172,7 +179,7 @@
 
     // Show the SAVED profile first (20 Nov 2026): after a Google sign-in
     // the Google name/email/photo are saved on this device, so the Account
-    // page shows them at once — before Firebase has even answered — and
+    // page shows them at once - before Firebase has even answered - and
     // onAuthStateChanged below then refreshes them from Firebase in the
     // background. Without this, a slow connection left the page blank.
     (function renderSavedFirst() {
@@ -187,11 +194,11 @@
       initial.classList.remove('hidden');
       initial.textContent = 'G';
       document.getElementById('acctNameBig').textContent = 'Guest';
-      document.getElementById('acctEmailSmall').textContent = 'Guest — sign in to see your account';
+      document.getElementById('acctEmailSmall').textContent = 'Guest - sign in to see your account';
       document.getElementById('acctName').textContent = 'Guest';
-      document.getElementById('acctEmail').textContent = 'Guest — sign in to see your account';
-      document.getElementById('acctPhone').textContent = '—';
-      document.getElementById('acctUid').textContent = 'Guest — this phone only';
+      document.getElementById('acctEmail').textContent = 'Guest - sign in to see your account';
+      document.getElementById('acctPhone').textContent = '-';
+      document.getElementById('acctUid').textContent = 'Guest - this phone only';
     }
 
     onAuthStateChanged(auth, async (user) => {
@@ -205,7 +212,7 @@
       // Save the profile (Google name/email/photo) so the Account page can
       // show it at once next time, even on a slow connection.
       saveSignedInProfile(user);
-      // Render FIRST from the cached user object — after a Google sign-in
+      // Render FIRST from the cached user object - after a Google sign-in
       // it already carries displayName, email and photoURL, so the details
       // show at once instead of staying blank while the network catches up.
       // (20 Nov 2026 fix: the old code awaited user.reload() before ANY
@@ -220,7 +227,7 @@
         const fresh = auth.currentUser || user;
         currentUser = fresh;
         renderAccount(currentUser);
-      } catch (e) { /* offline/slow — keep the cached profile shown */ }
+      } catch (e) { /* offline/slow - keep the cached profile shown */ }
     });
 
     document.getElementById('saveNameBtn').addEventListener('click', async () => {
@@ -235,7 +242,7 @@
         renderAccount(currentUser);
         showMsg(msgBox, 'Name updated.', 'ok');
       } catch {
-        showMsg(msgBox, 'Could not update your name. Recent sign-in may be required — sign out and sign in again.');
+        showMsg(msgBox, 'Could not update your name. Recent sign-in may be required - sign out and sign in again.');
       }
     });
 
@@ -244,23 +251,23 @@
   <script>
     (function () {
       var btn = document.getElementById('themeToggle');
-      function label() { btn.textContent = document.body.classList.contains('light') ? 'Dark mode' : 'Light mode'; }
+      function label() { btn.textContent = document.body.classList.contains('dark') ? 'Light mode' : 'Dark mode'; }
       if (btn) {
         label();
         btn.addEventListener('click', function () {
-          document.body.classList.toggle('light');
-          try { localStorage.setItem('billbaato_theme', document.body.classList.contains('light') ? 'light' : 'dark'); } catch (e) { /* ignore */ }
+          document.body.classList.toggle('dark');
+          try { localStorage.setItem('billbaato_theme', document.body.classList.contains('dark') ? 'dark' : 'light'); } catch (e) { /* ignore */ }
           label();
         });
       }
       // Watchdog: if the module above never ran (bad connection, CDN
       // blocked), the details stay blank and the buttons stay dead. Say
       // so plainly instead of leaving a blank page, and give sign-out a
-      // fallback that at least leaves this page — the login page then
+      // fallback that at least leaves this page - the login page then
       // knows not to bounce a just-signed-out user straight back in.
       // (20 Nov 2026 fix: this used to fire after only 5 seconds, but the
       // module cannot run until the Firebase SDK files finish downloading
-      // from Google's CDN — on Krishna's slow phone connection that alone
+      // from Google's CDN - on Krishna's slow phone connection that alone
       // takes well over 5s, so the banner wrongly cried "connection
       // problem" on a normal slow load. 20s now, and the module clears
       // the banner as soon as it loads, even if the watchdog already fired.)
@@ -282,5 +289,44 @@
       }, 20000);
     })();
   </script>
+  <footer class="site-footer">
+    <div class="site-footer-inner">
+      <div class="footer-grid">
+        <div>
+          <a class="footer-brand" href="index.html"><span class="footer-brand-mark">&#8377;</span> BillBaato</a>
+          <p>Split bills with friends, settle up effortlessly. Add items or scan a receipt, split it your way, and see who owes whom.</p>
+          <div class="footer-cta"><a href="host.html" class="btn-primary">Make a bill</a></div>
+        </div>
+        <div class="footer-col">
+          <h4>Pages</h4>
+          <a href="index.html">Home</a>
+          <a href="host.html">Host a Bill</a>
+          <a href="groups.html">Groups</a>
+          <a href="history.html">History</a>
+        </div>
+        <div class="footer-col">
+          <h4>Your bills</h4>
+          <a href="summary.html">This Month</a>
+          <a href="account.html">My Account</a>
+          <a href="login.html">Sign in</a>
+          <a href="signup.html">Make an account</a>
+        </div>
+        <div class="footer-col">
+          <h4>Built by</h4>
+          <p style="margin:0 0 8px">Krishna Jaiswal, first-year BSc IT student and full-stack developer, built BillBaato to make splitting bills with friends simple.</p>
+          <a href="https://www.linkedin.com/in/krishna-jaiswal-it/" target="_blank" rel="noopener">LinkedIn</a>
+          <a href="https://github.com/krishnajais466" target="_blank" rel="noopener">GitHub</a>
+          <a href="https://portfolio-vasai.netlify.app/" target="_blank" rel="noopener">Portfolio</a>
+          <a href="mailto:krishnajaiswal.dev@gmail.com">krishnajaiswal.dev@gmail.com</a>
+          <a href="tel:+919326862270">+91 93268 62270</a>
+          <span class="contact-line">Vasai, Maharashtra, India</span>
+        </div>
+      </div>
+      <div class="footer-bottom">
+        <span>&copy; 2026 BillBaato. All rights reserved.</span>
+        <span><a href="privacy.html">Privacy Policy</a> &nbsp;&middot;&nbsp; <a href="terms.html">Terms and Conditions</a></span>
+      </div>
+    </div>
+  </footer>
 </body>
 </html>

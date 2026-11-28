@@ -1,7 +1,7 @@
-/* BillBaato shared helpers — security first.
+/* BillBaato shared helpers - security first.
    No secrets here. Firebase web config lives in firebase-config.js
    (web keys are public by design; real protection comes from
-   Firebase Auth + Firestore security rules — see firestore.rules). */
+   Firebase Auth + Firestore security rules - see firestore.rules). */
 
 /** Escape text before putting it into the page. Never use innerHTML with user data. */
 export function escapeHtml(value) {
@@ -33,10 +33,10 @@ export function hideMsg(box) {
 
 /* ---------- Plain-language Firebase auth errors ---------- */
 /** Turn a Firebase auth error into a message a beginner can act on.
-    Never show the raw error object — it leaks internals and confuses. */
+    Never show the raw error object - it leaks internals and confuses. */
 export function authErrorMessage(err) {
   const code = (err && err.code) || '';
-  // Log the real error for debugging — the screen message stays plain.
+  // Log the real error for debugging - the screen message stays plain.
   if (typeof console !== 'undefined' && console.error && code) {
     console.error('[BillBaato auth]', code, (err && err.message) || '');
   }
@@ -74,7 +74,7 @@ export function authErrorMessage(err) {
     case 'auth/missing-or-invalid-nonce':
       return 'Sign-in did not pass a safety check. Reload the page and try again.';
     case 'auth/popup-blocked':
-      return 'The Google sign-in window was blocked. Signing in another way instead — please wait.';
+      return 'The Google sign-in window was blocked. Signing in another way instead - please wait.';
     case 'auth/popup-closed-by-user':
     case 'auth/cancelled-popup-request':
       return 'Google sign-in was closed. Tap the Google button again.';
@@ -121,10 +121,10 @@ export function storedProfileName() {
 /* ---------- Saved account profile (Google sign-in, 20 Nov 2026) ----------
    After a Google sign-in, the Google name, email and photo are SAVED on
    this device (localStorage) so the Account page can show them at once,
-   even on a slow connection — it reads the saved profile first and only
+   even on a slow connection - it reads the saved profile first and only
    then refreshes from Firebase in the background. The same profile is
    also written to Firestore users/{uid} (best-effort; see
-   saveSignedInProfile below — it must never block sign-in). */
+   saveSignedInProfile below - it must never block sign-in). */
 const PROFILE_KEY = 'billbaato_profile_v1';
 export function saveProfile(user) {
   if (!user) return;
@@ -140,7 +140,7 @@ export function saveProfile(user) {
     localStorage.setItem(PROFILE_KEY, JSON.stringify(p));
     // Keep the old name-only key in sync for older code paths.
     if (p.name) saveProfileName(p.name);
-  } catch { /* storage blocked — Firebase profile is the fallback */ }
+  } catch { /* storage blocked - Firebase profile is the fallback */ }
 }
 export function storedProfile() {
   try {
@@ -162,10 +162,10 @@ export function profileEmail(user) {
 }
 
 /** Save a signed-in user's profile everywhere it is needed.
-    1) localStorage first, always — the Account page reads this at once.
+    1) localStorage first, always - the Account page reads this at once.
     2) Firestore users/{uid} (merge), best-effort only: if the rules are
        not deployed yet or the device is offline, the write fails quietly
-       and sign-in still succeeds — the localStorage copy is enough. */
+       and sign-in still succeeds - the localStorage copy is enough. */
 export async function saveSignedInProfile(user) {
   saveProfile(user);
   if (!user || !user.uid) return;
@@ -178,7 +178,7 @@ export async function saveSignedInProfile(user) {
       phoneNumber: user.phoneNumber || '',
       updatedAt: serverTimestamp()
     }, { merge: true });
-  } catch { /* rules not deployed / offline — local copy is enough */ }
+  } catch { /* rules not deployed / offline - local copy is enough */ }
 }
 /** Best display name: Firebase displayName, then the name saved at sign-up / Google sign-in, then the email prefix. Never blank. */
 export function profileName(user) {
@@ -218,7 +218,7 @@ export function validPassword(pw) {
 /* ---------- Paying the host (UPI) ----------
    No money moves inside BillBaato. A "Pay now" tap just opens the
    friend's own payment app with a UPI link (upi://pay) that already
-   has the host's UPI ID and the amount filled in — the friend checks
+   has the host's UPI ID and the amount filled in - the friend checks
    it and pays there. The host's QR photo is only shown, never sent
    anywhere by the app. */
 export function validUpiId(v) {
@@ -278,7 +278,7 @@ export function resetLimit(key) {
   saveLimits(all);
 }
 
-/* ---------- Guest (offline) store — used only when Firebase is unavailable ---------- */
+/* ---------- Guest (offline) store - used only when Firebase is unavailable ---------- */
 const GUEST_KEY = 'billbaato_guest_v1';
 export function guestLoad() {
   try { return JSON.parse(localStorage.getItem(GUEST_KEY) || '{"bills":[]}'); } catch { return { bills: [] }; }
@@ -347,7 +347,7 @@ export function computeSettlement(bill) {
 
 export function transferKey(t) { return `${t.from}>${t.to}`; }
 
-/** "Rohan owes Aarav ₹175" — one plain line per transfer. */
+/** "Rohan owes Aarav ₹175" - one plain line per transfer. */
 export function transferText(t) {
   return `${t.from} owes ${t.to} ${formatINR(t.amount)}`;
 }
@@ -414,7 +414,7 @@ export function markSettled(billId, t, done) {
 }
 
 /* ---------- Sample bill for "Try it without signing in" ----------
-   Only ever shown when the user taps the demo button — never auto-loaded. */
+   Only ever shown when the user taps the demo button - never auto-loaded. */
 export function demoBill() {
   return {
     id: 'demo', hostUid: 'demo', hostName: 'Aarav', mode: 'equal',

@@ -1,8 +1,8 @@
-// BillBaato — TEMPLATE. This file has placeholders, not the real key.
+// BillBaato - TEMPLATE. This file has placeholders, not the real key.
 // Setup: copy .env.example to .env, fill in your values, then run:
 //   node generate-config.js
 // That creates firebase-config.js from this template. Never commit
-// firebase-config.js or .env — both are in .gitignore.
+// firebase-config.js or .env - both are in .gitignore.
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
 import { getAnalytics, isSupported } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-analytics.js";
 import { 
@@ -47,7 +47,7 @@ const firebaseConfig = {
 
 const app = initializeApp(firebaseConfig);
 
-// Google OAuth clients — public identifiers only. NEVER put a client SECRET here.
+// Google OAuth clients - public identifiers only. NEVER put a client SECRET here.
 // - Firebase-managed Web client (the one Firebase Auth actually uses for Google sign-in):
 //   524728962411-prvhdv8q89cke0a0dqrt14uhmo2sftnr.apps.googleusercontent.com
 // - Krishna's Google Cloud Console client, created 20 Nov 2026 in GCP project
@@ -56,7 +56,7 @@ const app = initializeApp(firebaseConfig);
 //   Its redirect URI https://billbaato.firebaseapp.com/__/auth/handler IS present.
 //   IMPORTANT: Firebase Auth chooses the OAuth client server-side (the Firebase-managed
 //   one above). The Firebase JS SDK has no API to pick a different client ID from code,
-//   so GOOGLE_WEB_CLIENT_ID below is documentation only — EXCEPT for Google
+//   so GOOGLE_WEB_CLIENT_ID below is documentation only - EXCEPT for Google
 //   Identity Services (GIS) on login.html, which talks to Google directly and
 //   DOES take a client ID from code. GIS must use FIREBASE_GOOGLE_CLIENT_ID
 //   (the Firebase-managed client), never GOOGLE_WEB_CLIENT_ID: the Cloud
@@ -75,7 +75,7 @@ export const auth = getAuth(app);
 export const db = getFirestore(app);
 export const functions = getFunctions(app);
 export const googleProvider = new GoogleAuthProvider();
-// Always show the Google account picker — avoids a stale/cached account
+// Always show the Google account picker - avoids a stale/cached account
 // silently failing the sign-in on phones.
 googleProvider.setCustomParameters({ prompt: 'select_account' });
 

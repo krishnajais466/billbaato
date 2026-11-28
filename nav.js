@@ -1,11 +1,11 @@
-/* BillBaato shared header menu (hamburger) — plain script, no Firebase.
+/* BillBaato shared header menu (hamburger) - plain script, no Firebase.
    Every page loads this right after its nav. It only touches the header:
    toggles the mobile menu, closes it on link tap / outside tap / Escape /
    swipe-down, and handles Sign out. The button lives INSIDE the header
    bar (never floating) and scrolls away with it.
 
    SIGN IN / SIGN OUT RULE (20 Nov 2026): the menu and the header nav show
-   ONLY ONE of them — "Sign in" when signed out, "Sign out" when signed
+   ONLY ONE of them - "Sign in" when signed out, "Sign out" when signed
    in, never both. Default (before Firebase answers) is signed OUT, so
    Sign out starts hidden. nav-auth.js (module, loaded after this file)
    calls window.__bb_setNavAuth(true/false) when Firebase reports the
@@ -95,4 +95,16 @@
     if (dy > 60 && Math.abs(dy) > Math.abs(dx)) close();
     startY = null; startX = null;
   }, { passive: true });
+})();
+
+/* Follow the system light/dark setting automatically when the user has
+   not picked a theme by hand. The manual toggle stores a choice, and
+   that stored choice always wins. */
+(function () {
+  try {
+    if (localStorage.getItem('billbaato_theme')) return;
+    var mq = window.matchMedia('(prefers-color-scheme: dark)');
+    var apply = function () { document.body.classList.toggle('dark', mq.matches); };
+    if (mq.addEventListener) mq.addEventListener('change', apply);
+  } catch (e) { /* ignore */ }
 })();

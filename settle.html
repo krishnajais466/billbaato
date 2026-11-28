@@ -4,19 +4,26 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://www.gstatic.com https://cdn.jsdelivr.net https://www.google.com https://www.recaptcha.net 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; connect-src 'self' https://*.googleapis.com https://*.firebaseio.com https://*.firebaseapp.com https://cdn.jsdelivr.net wss://*.firebaseio.com; img-src 'self' data:; frame-src 'self' https://*.firebaseapp.com https://www.google.com https://www.recaptcha.net; worker-src 'self' blob: https://cdn.jsdelivr.net;">
-  <title>BillBaato — Settle up</title>
+  <title>BillBaato - Settle up</title>
+  <meta name="description" content="Settle up on BillBaato. See who owes whom and mark payments as paid.">
+  <link rel="icon" type="image/svg+xml" href="favicon.svg">
   <link rel="stylesheet" href="style.css">
   <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
 </head>
 <body>
   <script>
-    (function () { try { if (localStorage.getItem('billbaato_theme') === 'light') document.body.classList.add('light'); } catch (e) { /* ignore */ } })();
+    (function () { try { var s = localStorage.getItem('billbaato_theme'); if (s === 'dark' || (!s && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches)) document.body.classList.add('dark'); } catch (e) { /* ignore */ } })();
   </script>
+  <noscript><style>.skeleton-screen { display: none; }</style></noscript>
+  <div class="skeleton-screen" id="skeletonScreen" aria-hidden="true"><div class="sk-wrap"><div class="sk sk-nav"></div><div class="sk sk-title"></div><div class="sk sk-line"></div><div class="sk sk-card"></div></div></div>
   <div class="particles" id="particles"></div>
 
-  <nav class="topnav rise" aria-label="Main navigation"><a href="index.html" class="nav-brand"><span class="nav-brand-mark">₹</span> BillBaato</a> <div class="nav-links" id="navLinks"><a href="index.html">Home</a> <a href="groups.html">Groups</a> <a href="history.html">History</a> <a href="summary.html">This Month</a> <a href="account.html">My Account</a><a href="login.html" class="nav-signin" id="navSignInLink">Sign in</a><button type="button" class="nav-signout" id="navSignOutLink" hidden>Sign out</button></div> <button id="themeToggle" type="button">Light mode</button> <button id="navToggle" class="nav-toggle" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="mobileMenu"><span></span><span></span><span></span></button></nav>
-<div class="mobile-menu" id="mobileMenu"><a href="index.html">Home</a><a href="groups.html">Groups</a><a href="history.html">History</a><a href="summary.html">This Month</a><a href="account.html">My Account</a><a href="login.html" class="mobile-signin" id="mobileSignInLink">Sign in</a><button type="button" class="mobile-signout" id="navSignOut" hidden>Sign out</button></div>
+  <nav class="topnav rise" aria-label="Main navigation"><a href="index.html" class="nav-brand"><span class="nav-brand-mark">₹</span> BillBaato</a> <div class="nav-links" id="navLinks"><a href="index.html">Home</a> <a href="host.html">Host a Bill</a> <a href="groups.html">Groups</a> <a href="history.html">History</a> <a href="summary.html">This Month</a> <a href="account.html">My Account</a> <a href="login.html" class="nav-signin" id="navSignInLink">Sign in</a><button type="button" class="nav-signout" id="navSignOutLink" hidden>Sign out</button></div> <button id="themeToggle" type="button">Dark mode</button> <button id="navToggle" class="nav-toggle" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="mobileMenu"><span></span><span></span><span></span></button></nav>
+<div class="mobile-menu" id="mobileMenu"><a href="index.html">Home</a><a href="host.html">Host a Bill</a><a href="groups.html">Groups</a><a href="history.html">History</a><a href="summary.html">This Month</a><a href="account.html">My Account</a><a href="login.html" class="mobile-signin" id="mobileSignInLink">Sign in</a><button type="button" class="mobile-signout" id="navSignOut" hidden>Sign out</button></div>
 <script src="nav.js"></script>
+<script src="skeleton.js"></script>
+
+
 <script src="scroll-reveal.js" defer></script>
 <script type="module" src="nav-auth.js"></script>
 
@@ -90,7 +97,7 @@
 
     function renderSettle() {
       document.getElementById('backToBillLink').href = `bill.html?billId=${encodeURIComponent(billData.id)}`;
-      document.getElementById('settleTitle').textContent = `Who owes whom — ${formatINR(billData.totalAmount || 0)} bill`;
+      document.getElementById('settleTitle').textContent = `Who owes whom - ${formatINR(billData.totalAmount || 0)} bill`;
       const { transfers } = computeSettlement(billData);
       const list = document.getElementById('settleList');
       list.textContent = '';
@@ -182,16 +189,55 @@
   <script>
     (function () {
       var btn = document.getElementById('themeToggle');
-      function label() { btn.textContent = document.body.classList.contains('light') ? 'Dark mode' : 'Light mode'; }
+      function label() { btn.textContent = document.body.classList.contains('dark') ? 'Light mode' : 'Dark mode'; }
       if (btn) {
         label();
         btn.addEventListener('click', function () {
-          document.body.classList.toggle('light');
-          try { localStorage.setItem('billbaato_theme', document.body.classList.contains('light') ? 'light' : 'dark'); } catch (e) { /* ignore */ }
+          document.body.classList.toggle('dark');
+          try { localStorage.setItem('billbaato_theme', document.body.classList.contains('dark') ? 'dark' : 'light'); } catch (e) { /* ignore */ }
           label();
         });
       }
     })();
   </script>
+  <footer class="site-footer">
+    <div class="site-footer-inner">
+      <div class="footer-grid">
+        <div>
+          <a class="footer-brand" href="index.html"><span class="footer-brand-mark">&#8377;</span> BillBaato</a>
+          <p>Split bills with friends, settle up effortlessly. Add items or scan a receipt, split it your way, and see who owes whom.</p>
+          <div class="footer-cta"><a href="host.html" class="btn-primary">Make a bill</a></div>
+        </div>
+        <div class="footer-col">
+          <h4>Pages</h4>
+          <a href="index.html">Home</a>
+          <a href="host.html">Host a Bill</a>
+          <a href="groups.html">Groups</a>
+          <a href="history.html">History</a>
+        </div>
+        <div class="footer-col">
+          <h4>Your bills</h4>
+          <a href="summary.html">This Month</a>
+          <a href="account.html">My Account</a>
+          <a href="login.html">Sign in</a>
+          <a href="signup.html">Make an account</a>
+        </div>
+        <div class="footer-col">
+          <h4>Built by</h4>
+          <p style="margin:0 0 8px">Krishna Jaiswal, first-year BSc IT student and full-stack developer, built BillBaato to make splitting bills with friends simple.</p>
+          <a href="https://www.linkedin.com/in/krishna-jaiswal-it/" target="_blank" rel="noopener">LinkedIn</a>
+          <a href="https://github.com/krishnajais466" target="_blank" rel="noopener">GitHub</a>
+          <a href="https://portfolio-vasai.netlify.app/" target="_blank" rel="noopener">Portfolio</a>
+          <a href="mailto:krishnajaiswal.dev@gmail.com">krishnajaiswal.dev@gmail.com</a>
+          <a href="tel:+919326862270">+91 93268 62270</a>
+          <span class="contact-line">Vasai, Maharashtra, India</span>
+        </div>
+      </div>
+      <div class="footer-bottom">
+        <span>&copy; 2026 BillBaato. All rights reserved.</span>
+        <span><a href="privacy.html">Privacy Policy</a> &nbsp;&middot;&nbsp; <a href="terms.html">Terms and Conditions</a></span>
+      </div>
+    </div>
+  </footer>
 </body>
 </html>

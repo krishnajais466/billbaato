@@ -8,6 +8,16 @@
   <meta name="description" content="Make a bill on BillBaato. Add friends and items or scan a receipt, then share the bill link.">
   <link rel="icon" type="image/svg+xml" href="favicon.svg">
   <link rel="stylesheet" href="style.css">
+  <style>
+    /* Compulsory steps (28 Nov 2026): a locked step looks faded and
+       cannot be tapped; the Make the bill link button stays faded
+       until all 4 steps are done. Tapping it early shows which step
+       is still missing. */
+    .step-locked { opacity: .45; pointer-events: none; }
+    .btn-blocked { opacity: .55; }
+    .step-chip { padding: 6px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; border: 1px solid var(--card-border); color: var(--muted); background: var(--card); white-space: nowrap; }
+    .step-chip.done { color: var(--sage-dark); border-color: rgba(34,197,94,.4); background: rgba(34,197,94,.12); }
+  </style>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Inter:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
@@ -67,8 +77,8 @@
          this is picked, so the page never looks long or confusing. -->
     <section id="stepWho" class="dark-card rise rise-1" style="padding:24px; display:grid; gap:14px">
       <div>
-        <h2 class="text-xl font-extrabold" style="margin:0">Who is splitting?</h2>
-        <p class="text-sm" style="color:var(--muted); margin:6px 0 0">Pick a group, or just tell us how many people there are.</p>
+        <h2 class="text-xl font-extrabold" style="margin:0">Step 1: Who is splitting?</h2>
+        <p class="text-sm" style="color:var(--muted); margin:6px 0 0">Pick a group, or just tell us how many people there are. You must add at least 2 people before you can add items.</p>
       </div>
       <div id="groupOptions" style="display:grid; gap:8px"></div>
       <p id="noGroupsNote" class="text-xs hidden" style="color:var(--muted); margin:0">No groups yet. Make a bill without a group, or create one below.</p>
@@ -119,12 +129,22 @@
     </section>
 
     <main id="hostMainCard" class="dark-card rise rise-2 stack hidden" style="padding:24px; display:grid; gap:24px">
+      <!-- Compulsory steps (28 Nov 2026): 1 People, 2 Items, 3 Split,
+           4 QR code. Each step unlocks only when the one before it is
+           done, and the bill link cannot be made until all 4 are done. -->
+      <div id="stepsBar" style="display:flex; gap:6px; flex-wrap:wrap; order:0" aria-label="Bill steps">
+        <span class="step-chip" id="stepChip1">1 People — to do</span>
+        <span class="step-chip" id="stepChip2">2 Items — to do</span>
+        <span class="step-chip" id="stepChip3">3 Split — to do</span>
+        <span class="step-chip" id="stepChip4">4 QR code — to do</span>
+      </div>
+      <p id="stepsBarNote" class="text-xs" style="color:var(--muted); margin:0; order:0">Finish all 4 steps to make the bill link.</p>
       <!-- Order (28 Nov 2026): Items first, then the bill link, then
            Split / People / Get paid. The old order put Split and People
            first, so the items list sat far down the page and the screen
            below the photo buttons looked empty. -->
       <div id="splitModeSection" style="order:3">
-        <label class="block text-sm font-bold mb-2">Split</label>
+        <label class="block text-sm font-bold mb-2">Step 3: How to split</label>
         <div class="grid grid-cols-2 gap-3 mode-grid" style="display:grid; grid-template-columns:1fr 1fr; gap:12px">
           <button id="modeEqualBtn" class="btn-primary" type="button" aria-pressed="true" style="padding:14px; border-radius:14px; font-size:14px">Split equally</button>
           <button id="modeItemBtn" class="btn-secondary" type="button" aria-pressed="false" style="padding:14px; border-radius:14px; font-size:14px; font-weight:700">Pay for what you had</button>
@@ -138,6 +158,7 @@
         <!-- What the selected mode means - changes when the mode changes,
              so tapping a mode visibly does something (20 Nov 2026 fix). -->
         <p id="modeHint" class="text-xs" style="color:var(--muted); margin:10px 0 0">Split equally: everyone pays the same amount.</p>
+        <p id="step3Note" class="text-xs" style="color:var(--muted); margin:6px 0 0">Pick how to split first.</p>
       </div>
 
       <div id="peopleSection" style="border-top:1px solid rgba(255,255,255,.08); padding-top:22px; display:grid; gap:12px; order:4">
@@ -149,6 +170,7 @@
           <a href="groups.html" class="btn-secondary" style="padding:10px 16px; border-radius:12px; font-size:12px; font-weight:700; text-decoration:none; display:inline-flex; align-items:center">Manage groups</a>
         </div>
         <input id="peopleNames" type="text" class="field" placeholder="Friend names, separated by commas - e.g. Aarav, Meera, Rohan" maxlength="400">
+        <p id="peopleStepNote" class="text-xs" style="color:var(--muted); margin:0">At least 2 people. Add names here, or go back and pick a group.</p>
         <div class="flex gap-2 row-wrap" style="display:flex; gap:8px; align-items:center">
           <label class="text-sm font-bold" for="paidBySelect" style="white-space:nowrap">Who paid the full bill?</label>
           <select id="paidBySelect" class="field" style="flex:1; max-width:220px"></select>
@@ -159,12 +181,13 @@
       <div id="itemsSection" style="border-top:1px solid rgba(255,255,255,.08); padding-top:22px; order:1">
         <div class="flex justify-between items-center mb-4 row-wrap" style="display:flex; justify-content:space-between; align-items:center">
           <div>
-            <label class="block text-sm font-bold">Items</label>
+            <label class="block text-sm font-bold">Step 2: Items</label>
             
             <!-- Receipt reader status (26 Nov 2026 fix): nothing downloads
                  until a photo is picked. Gemini reads the bill first on the
                  live site; the on-device reader is only a fallback. -->
             <p id="ocrReaderStatus" class="text-xs" style="color:var(--muted); margin:6px 0 0">Tap Take Photo or Upload from gallery.</p>
+            <p id="step2Note" class="text-xs" style="color:var(--muted); margin:6px 0 0">Add at least 1 item — scan a receipt, upload a bill photo, or add items by hand.</p>
           </div>
           <div style="display:flex; gap:8px; flex-wrap:wrap">
             <button id="cameraBtn" class="btn-primary text-xs" style="padding:10px 16px; border-radius:12px; cursor:pointer; display:inline-flex; align-items:center; gap:6px">Take Photo</button>
@@ -220,11 +243,12 @@
         </div>
       </div>
 
-      <!-- Step 4 - How do you want to get paid? (optional, you can skip it)
+      <!-- Step 4 - How do you want to get paid? (compulsory, 28 Nov 2026)
            Your QR code is what your friends scan to pay you. It comes
-           from your UPI ID saved in My Account, or from a QR photo you
-           add here. Nothing is charged inside the app - friends pay in
-           their own payment app. -->
+           from your UPI ID saved here or in My Account, or from a QR
+           photo you add here. Nothing is charged inside the app -
+           friends pay in their own payment app. The bill link cannot
+           be made until this step is done. -->
       <div id="voiceBox" style="border-top:1px solid rgba(255,255,255,.08); padding-top:22px; display:grid; gap:10px; order:5">
         <label class="block text-sm font-bold">Voice note <span style="color:var(--muted); font-weight:400">(optional, up to 30 seconds)</span></label>
         <p class="text-xs" style="color:var(--muted); margin:0">Tap to record a short message for your friends. It is saved with the bill and they can play it on the bill page.</p>
@@ -237,7 +261,8 @@
         <audio id="voicePlayer" controls class="hidden" style="width:100%"></audio>
       </div>
       <div id="getPaidSection" style="border-top:1px solid rgba(255,255,255,.08); padding-top:22px; display:grid; gap:12px; order:5">
-        <label class="block text-sm font-bold">Get paid (skip if you want)</label>
+        <label class="block text-sm font-bold">Step 4: Your payment QR code</label>
+        <p class="text-xs" style="color:var(--muted); margin:0">Upload your QR code first — friends pay you with this. Or save your UPI ID below and the QR code is made for you.</p>
         
         <div id="hostQrPreviewWrap" style="display:grid; gap:6px; justify-items:start">
           <img id="hostQrPreview" alt="Your payment QR code" style="width:180px; height:180px; object-fit:contain; border-radius:12px; background:#fff; padding:8px">
@@ -251,11 +276,20 @@
           </label>
           <button id="hostQrRemoveBtn" type="button" class="btn-secondary hidden" style="padding:10px 16px; border-radius:12px; font-size:12px; font-weight:700">Remove QR photo</button>
         </div>
+        <div style="display:grid; gap:8px">
+          <label class="text-sm font-bold" for="hostUpiInput">Or save your UPI ID</label>
+          <div style="display:flex; gap:8px">
+            <input id="hostUpiInput" type="text" class="field" placeholder="yourname@okhdfc" maxlength="60" style="flex:1">
+            <button id="hostUpiSaveBtn" type="button" class="btn-secondary" style="padding:10px 16px; border-radius:12px; font-size:12px; font-weight:700">Save UPI ID</button>
+          </div>
+          <p id="step4Note" class="text-xs" style="color:var(--muted); margin:0">Upload your QR code first.</p>
+        </div>
       </div>
 
       <div class="sticky-action" style="border-top:1px solid rgba(255,255,255,.08); padding-top:12px; order:2">
         <div class="sticky-total"><span class="text-sm font-bold" style="color:var(--muted)">Total</span><strong id="stickyTotal" class="money">₹0.00</strong></div>
         <button id="saveBillBtn" class="btn-primary w-full" style="width:100%; padding:16px; border-radius:16px; font-size:16px">Make the bill link</button>
+        <p id="saveBlockNote" class="text-xs" style="color:var(--muted); margin:8px 0 0; text-align:center">Add at least 2 people first.</p>
         <div id="shareBox" class="hidden" style="margin-top:16px; padding:16px; border-radius:16px; background:rgba(0,0,0,.5); border:1px solid rgba(34,197,94,.4)">
           <p class="text-xs font-semibold" style="color:var(--sage-dark); margin:0 0 8px">Send this link to your friends:</p>
           <p class="text-xs" style="color:var(--muted); margin:0 0 8px">Anyone with this link can see the bill. No sign-in needed.</p>
@@ -339,7 +373,7 @@
 
   <script type="module">
     import { auth, db, onAuthStateChanged, signOut, doc, setDoc, serverTimestamp } from './firebase-config.js';
-    import { el, showMsg, hideMsg, validAmount, guestLoad, guestSave, guestBillId, loadGroups, saveGroups, loadBills, computeSettlement, transferText, formatINR, upsertBill, CATEGORIES, categoryLabel, profileName, profilePhoto, profileInitial, storedProfile, loadHostPay, saveHostPay, qrCodeImageUrl, validUpiId, recordScan, decodeQrText, extractPaymentLink, saveAccountExtras, markPendingBill, clearPendingBill, loadFavs, toggleFav, isFav, loadSiteSettings } from './app-core.js';
+    import { el, showMsg, hideMsg, validAmount, guestLoad, guestSave, guestBillId, loadGroups, saveGroups, loadBills, computeSettlement, transferText, formatINR, upsertBill, CATEGORIES, categoryLabel, profileName, profilePhoto, profileInitial, storedProfile, loadHostPay, saveHostPay, qrCodeImageUrl, validUpiId, upiPayLink, recordScan, decodeQrText, extractPaymentLink, saveAccountExtras, markPendingBill, clearPendingBill, loadFavs, toggleFav, isFav, loadSiteSettings } from './app-core.js';
 
     // ---- Host avatar (20 Nov 2026): Google profile photo next to
     // "Welcome, …", same pattern as the Account page. Shows the SAVED
@@ -406,6 +440,74 @@
     // Which item is being edited right now (null = none). The Edit button
     // sets this; Save / Cancel / Delete clears it.
     let editingIndex = null;
+    // Host payment QR / UPI ID (Step 4). Declared here so the step
+    // checks below can read them before the QR section runs.
+    let hostQrData = '';
+    let savedHostUpi = '';
+
+    // ---- Compulsory steps (28 Nov 2026): 1 People, 2 Items, 3 Split, 4 QR ----
+    // Each step unlocks only when the one before it is done, and the
+    // bill link cannot be made until all 4 are done. step1Done is set
+    // only when Step 1 is picked (group, Just us, or a pre-filled
+    // bill); typing names alone does not count until there are 2.
+    // modePicked is set only when a split mode is tapped - Equal is
+    // shown first but does NOT count until it is picked.
+    let step1Done = false;
+    let modePicked = false;
+    function explicitPeople() {
+      const raw = document.getElementById('peopleNames').value || '';
+      return [...new Set(raw.split(',').map((s) => s.trim()).filter(Boolean))];
+    }
+    function step1Ok() { return step1Done && explicitPeople().length >= 2; }
+    function step2Ok() { return items.length >= 1; }
+    function step3Ok() { return modePicked; }
+    function qrOk() { return !!hostQrData || validUpiId(savedHostUpi); }
+    function firstMissingStep() {
+      if (!step1Ok()) return 'Add at least 2 people first';
+      if (!step2Ok()) return 'Add at least 1 item first';
+      if (!step3Ok()) return 'Pick how to split first';
+      if (!qrOk()) return 'Upload your QR code first';
+      return '';
+    }
+    function setChip(id, done, label) {
+      const c = document.getElementById(id);
+      if (!c) return;
+      c.classList.toggle('done', done);
+      c.textContent = label + (done ? ' — done' : ' — to do');
+    }
+    function updateSteps() {
+      // Effective state: a later step only counts when every step
+      // before it is done too (e.g. deleting all items un-does the
+      // split and QR steps until an item is added again).
+      const s1 = step1Ok();
+      const s2 = s1 && step2Ok();
+      const s3 = s2 && step3Ok();
+      const s4 = s3 && qrOk();
+      setChip('stepChip1', s1, '1 People');
+      setChip('stepChip2', s2, '2 Items');
+      setChip('stepChip3', s3, '3 Split');
+      setChip('stepChip4', s4, '4 QR code');
+      const itemsSec = document.getElementById('itemsSection');
+      if (itemsSec) itemsSec.classList.toggle('step-locked', !s1);
+      const splitSec = document.getElementById('splitModeSection');
+      if (splitSec) splitSec.classList.toggle('step-locked', !s2);
+      const paidSec = document.getElementById('getPaidSection');
+      if (paidSec) paidSec.classList.toggle('step-locked', !s3);
+      const note3 = document.getElementById('step3Note');
+      if (note3) note3.textContent = s3 ? 'Split mode picked.' : 'Pick how to split first.';
+      const note4 = document.getElementById('step4Note');
+      if (note4) note4.textContent = s4 ? 'QR code ready. Your friends will see this QR code.' : 'Upload your QR code first.';
+      const allDone = s1 && s2 && s3 && s4;
+      const saveBtn = document.getElementById('saveBillBtn');
+      if (saveBtn) {
+        saveBtn.classList.toggle('btn-blocked', !allDone);
+        saveBtn.setAttribute('aria-disabled', allDone ? 'false' : 'true');
+      }
+      const saveNote = document.getElementById('saveBlockNote');
+      if (saveNote) saveNote.textContent = allDone ? 'All 4 steps done. Make the bill link to share it.' : firstMissingStep() + '.';
+      const barNote = document.getElementById('stepsBarNote');
+      if (barNote) barNote.textContent = allDone ? 'All 4 steps done.' : 'Finish all 4 steps to make the bill link.';
+    }
 
     onAuthStateChanged(auth, (user) => {
       if (!user && !isGuest) { window.location.href = 'login.html'; return; }
@@ -439,6 +541,10 @@
     // share each; Pay for what you had shows a "Who ate this?" picker under
     // every item, and the hint + preview show each person's own share.
     function setMode(mode) {
+      // Compulsory steps: a split mode cannot be picked until at
+      // least 1 item is added (and at least 2 people are on the bill).
+      if (!step1Ok() || !step2Ok()) { showMsg(msgBox, firstMissingStep() + '.'); return; }
+      modePicked = true;
       currentMode = mode;
       modeEqualBtn.className = mode === 'equal' ? 'btn-primary' : 'btn-secondary';
       modeItemBtn.className = mode === 'itemized' ? 'btn-primary' : 'btn-secondary';
@@ -569,15 +675,13 @@
       } else { selectedGroupId = ''; selectedGroupName = ''; }
     });
 
-    // ---- How the host gets paid (Step 4, optional) ----
+    // ---- How the host gets paid (Step 4, compulsory) ----
     // The QR code is shown here, not a UPI ID box. The UPI ID is saved
     // in My Account (loadHostPay) and the QR code is made from it; a
     // QR photo added here is used instead when one is saved. The QR
     // photo is shrunk to a small picture (max 360px) before it is
     // saved with the bill, so the bill stays small. No money moves
     // here - friends pay in their own app.
-    let hostQrData = '';
-    let savedHostUpi = '';
     try {
       const savedPay = loadHostPay();
       savedHostUpi = savedPay.upi || '';
@@ -609,6 +713,9 @@
         empty.classList.remove('hidden');
         rm.classList.add('hidden');
       }
+      const upiInp = document.getElementById('hostUpiInput');
+      if (upiInp && savedHostUpi && !upiInp.value) upiInp.value = savedHostUpi;
+      updateSteps();
     }
     // If the made QR picture cannot load (offline), show the empty
     // note instead of a broken picture.
@@ -617,7 +724,24 @@
     });
     showHostQrPreview();
     document.getElementById('hostQrRemoveBtn').addEventListener('click', () => { hostQrData = ''; saveHostPay({ upi: savedHostUpi, qr: hostQrData }); showHostQrPreview(); });
+    // Save a UPI ID right here (Step 4): the QR code is made from it,
+    // so this counts as the QR step without leaving this page. The
+    // payment link is made from it too, so the Pay page shows the
+    // same QR code and the same one-tap Pay button.
+    document.getElementById('hostUpiSaveBtn').addEventListener('click', () => {
+      if (!step1Ok() || !step2Ok() || !step3Ok()) { showMsg(msgBox, firstMissingStep() + '.'); return; }
+      const inp = document.getElementById('hostUpiInput');
+      const v = (inp.value || '').trim();
+      if (!validUpiId(v)) { showMsg(msgBox, 'Type a valid UPI ID, like name@okhdfc.'); return; }
+      savedHostUpi = v;
+      savedHostPayLink = upiPayLink(v, 0, currentUser ? (currentUser.displayName || 'Host') : 'Host') || '';
+      saveHostPay({ upi: v, payLink: savedHostPayLink });
+      if (currentUser) { try { saveAccountExtras(currentUser.uid, { upiId: v }); } catch { /* saved on this phone */ } }
+      showHostQrPreview();
+      showMsg(msgBox, 'UPI ID saved. Your QR code is ready.', 'ok');
+    });
     document.getElementById('hostQrInput').addEventListener('change', async (e) => {
+      if (!step1Ok() || !step2Ok() || !step3Ok()) { e.target.value = ''; showMsg(msgBox, firstMissingStep() + '.'); return; }
       const file = e.target.files[0];
       e.target.value = '';
       if (!file) return;
@@ -881,9 +1005,11 @@
       } else {
         preview.classList.add('hidden');
       }
+      updateSteps();
     }
 
     document.getElementById('addItemBtn').addEventListener('click', () => {
+      if (!step1Ok()) { showMsg(msgBox, 'Add at least 2 people first.'); return; }
       if (items.length >= 100) { showMsg(msgBox, 'You can add up to 100 items per bill.'); return; }
       items.push({ name: 'New Item', price: 100, category: 'food' });
       renderItems();
@@ -891,6 +1017,7 @@
 
     // Example items - ONLY when the user taps this button. Never auto-loaded.
     document.getElementById('loadExampleBtn').addEventListener('click', () => {
+      if (!step1Ok()) { showMsg(msgBox, 'Add at least 2 people first.'); return; }
       items = [
         { name: 'Paneer Butter Masala', price: 320, category: 'food' },
         { name: 'Garlic Naan (3 pcs)', price: 150, category: 'food' },
@@ -1342,6 +1469,7 @@
     document.getElementById('receiptUploader').addEventListener('change', async (e) => {
       const file = e.target.files[0];
       e.target.value = '';
+      if (!step1Ok()) { showMsg(msgBox, 'Add at least 2 people first.'); return; }
       if (!validImageFile(file)) return;
       hideMsg(msgBox);
       await runOcr(file, file.name);
@@ -1356,6 +1484,7 @@
     document.getElementById('cameraFileInput').addEventListener('change', async (e) => {
       const file = e.target.files[0];
       e.target.value = '';
+      if (!step1Ok()) { showMsg(msgBox, 'Add at least 2 people first.'); return; }
       if (!validImageFile(file)) return;
       hideMsg(msgBox);
       await runOcr(file, file.name);
@@ -1376,6 +1505,7 @@
     // gallery" opens the normal file picker (receiptUploader, no
     // capture attribute, so Android shows the gallery, not the camera).
     function openPhotoSheet() {
+      if (!step1Ok()) { showMsg(msgBox, 'Add at least 2 people first.'); return; }
       const sheet = document.getElementById('photoSheet');
       if (sheet) sheet.classList.remove('hidden');
     }
@@ -1390,6 +1520,7 @@
     document.getElementById('sheetUploadPhoto').addEventListener('click', () => { closePhotoSheet(); document.getElementById('receiptUploader').click(); });
     document.getElementById('sheetTakePhoto').addEventListener('click', async () => { closePhotoSheet(); await openCameraFlow(); });
     async function openCameraFlow() {
+      if (!step1Ok()) { showMsg(msgBox, 'Add at least 2 people first.'); return; }
       hideMsg(msgBox);
       if (!window.isSecureContext) {
         showMsg(msgBox, 'The camera needs a safe page. Use “Choose Photo” instead.');
@@ -1430,7 +1561,11 @@
 
     document.getElementById('saveBillBtn').addEventListener('click', async () => {
       hideMsg(msgBox);
-      if (!items.length) { showMsg(msgBox, 'Add at least one item first.'); return; }
+      // Compulsory steps: the bill link cannot be made until all 4
+      // steps are done. The button looks faded until then, and tapping
+      // it early says plainly which step is still missing.
+      const missing = firstMissingStep();
+      if (missing) { showMsg(msgBox, missing + '.'); updateSteps(); return; }
       const billData = currentBillDraft();
       if (!validAmount(billData.totalAmount)) { showMsg(msgBox, 'The total is not right. Check the prices.'); return; }
 
@@ -1485,10 +1620,26 @@
     });
 
     document.getElementById('copyLinkBtn').addEventListener('click', async () => {
+      if (!document.getElementById('billShareUrl').value) {
+        const missing = firstMissingStep();
+        showMsg(msgBox, missing ? missing + '.' : 'Make the bill first.');
+        return;
+      }
       try {
         await navigator.clipboard.writeText(document.getElementById('billShareUrl').value);
         showMsg(msgBox, 'Link copied!', 'ok');
       } catch { showMsg(msgBox, 'Copy the link by hand - your phone blocked the copy button.'); }
+    });
+
+    // The WhatsApp share link only exists after the bill is made.
+    // Tapping it early says which step is still missing instead of
+    // opening an empty share.
+    document.getElementById('waShareBtn').addEventListener('click', (e) => {
+      if (!document.getElementById('billShareUrl').value) {
+        e.preventDefault();
+        const missing = firstMissingStep();
+        showMsg(msgBox, missing ? missing + '.' : 'Make the bill first.');
+      }
     });
 
     // ---- Step 1: Who is splitting? ----
@@ -1502,11 +1653,13 @@
       stepWho.classList.add('hidden');
       hostTotalSection.classList.remove('hidden');
       hostMainCard.classList.remove('hidden');
+      updateSteps();
     }
     function showStepWho() {
       stepWho.classList.remove('hidden');
       hostTotalSection.classList.add('hidden');
       hostMainCard.classList.add('hidden');
+      updateSteps();
     }
     function renderGroupOptions() {
       const box = document.getElementById('groupOptions');
@@ -1551,6 +1704,7 @@
     }
     function pickGroup(g) {
       selectedGroupId = g.id; selectedGroupName = g.name;
+      step1Done = true;
       groupPicker.value = g.id;
       document.getElementById('peopleNames').value = (g.people || []).join(', ');
       document.getElementById('whoSelected').textContent = `Bill for: ${g.name}`;
@@ -1653,6 +1807,7 @@
         if (v.trim()) names.push(v.trim().slice(0, 40));
       }
       if (names.length < 2) { showMsg(msgBox, 'Type at least 2 names.'); return; }
+      step1Done = true;
       selectedGroupId = ''; selectedGroupName = '';
       groupPicker.value = '';
       document.getElementById('peopleNames').value = names.join(', ');
@@ -1663,14 +1818,16 @@
       showHostMain();
     });
     document.getElementById('changeWhoBtn').addEventListener('click', () => {
+      step1Done = false;
       document.getElementById('whoSelected').classList.add('hidden');
       document.getElementById('changeWhoBtn').classList.add('hidden');
       renderGroupOptions();
       showStepWho();
     });
     // Step 2 extra buttons: upload a photo, or use a past bill again.
-    document.getElementById('topUploadBtn').addEventListener('click', () => { hideMsg(msgBox); document.getElementById('receiptUploader').click(); });
+    document.getElementById('topUploadBtn').addEventListener('click', () => { if (!step1Ok()) { showMsg(msgBox, 'Add at least 2 people first.'); return; } hideMsg(msgBox); document.getElementById('receiptUploader').click(); });
     document.getElementById('topPastBtn').addEventListener('click', () => {
+      if (!step1Ok()) { showMsg(msgBox, 'Add at least 2 people first.'); return; }
       const box = document.getElementById('pastBillBox');
       const list = document.getElementById('pastBillList');
       list.textContent = '';
@@ -1687,6 +1844,7 @@
           btn.addEventListener('click', () => {
             items = (b.items || []).filter((it) => it.name !== 'Tax (GST 5%)' && it.name !== 'Tax (GST 12%)' && it.name !== 'Tax (GST 18%)' && it.name !== 'Tip').map((it) => ({ name: it.name, price: it.price, category: it.category || 'food', claimedBy: (b.people || []).map((p) => p.name) }));
             document.getElementById('peopleNames').value = (b.people || []).map((p) => p.name).join(', ');
+            if ((b.people || []).length >= 2) step1Done = true;
             if (b.groupId) { selectedGroupId = b.groupId; selectedGroupName = b.groupName || ''; groupPicker.value = b.groupId; }
             if (b.mode) setMode(b.mode === 'unequal' ? 'equal' : b.mode);
             box.classList.add('hidden');
@@ -1793,6 +1951,7 @@
         const b = JSON.parse(again);
         items = (b.items || []).map((it) => ({ name: it.name, price: it.price, category: it.category || 'food', claimedBy: (b.people || []).map((p) => p.name) }));
         document.getElementById('peopleNames').value = (b.people || []).map((p) => p.name).join(', ');
+        if ((b.people || []).length >= 2) step1Done = true;
         if (b.groupId) { selectedGroupId = b.groupId; selectedGroupName = b.groupName || ''; groupPicker.value = b.groupId; }
         document.getElementById('whoSelected').textContent = `Bill for: ${(b.people || []).map((p) => p.name).join(', ')}`;
         document.getElementById('whoSelected').classList.remove('hidden');
@@ -1802,6 +1961,7 @@
       } else if (groupPicker.value) {
         // Coming from Groups - the group code above already filled the
         // names, so skip Step 1 too.
+        step1Done = true;
         document.getElementById('whoSelected').textContent = `Bill for: ${selectedGroupName || groupPicker.options[groupPicker.selectedIndex].textContent}`;
         document.getElementById('whoSelected').classList.remove('hidden');
         showHostMain();

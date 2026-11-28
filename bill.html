@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://www.gstatic.com https://cdn.jsdelivr.net https://www.google.com https://www.recaptcha.net 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; connect-src 'self' https://*.googleapis.com https://*.firebaseio.com https://*.firebaseapp.com https://cdn.jsdelivr.net wss://*.firebaseio.com; img-src 'self' data:; frame-src 'self' https://*.firebaseapp.com https://www.google.com https://www.recaptcha.net; worker-src 'self' blob: https://cdn.jsdelivr.net;">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://www.gstatic.com https://cdn.jsdelivr.net https://www.google.com https://www.recaptcha.net 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; connect-src 'self' https://*.googleapis.com https://*.firebaseio.com https://*.firebaseapp.com https://cdn.jsdelivr.net wss://*.firebaseio.com; img-src 'self' data: https://api.qrserver.com; frame-src 'self' https://*.firebaseapp.com https://www.google.com https://www.recaptcha.net; worker-src 'self' blob: https://cdn.jsdelivr.net;">
   <title>BillBaato - Your Bill</title>
   <meta name="description" content="View your BillBaato bill. See what you owe, tick what you had, and pay the host.">
   <link rel="icon" type="image/svg+xml" href="favicon.svg">
@@ -58,8 +58,7 @@
         <img id="payQrImg" alt="Host's payment QR code" style="width:180px; height:180px; object-fit:contain; border-radius:12px; background:#fff; padding:8px">
         <a id="payQrDownload" class="btn-secondary" style="padding:10px 18px; border-radius:12px; font-size:13px; font-weight:700; text-decoration:none" download="billbaato-qr.png">Download QR code</a>
       </div>
-      <p id="payUpiLine" class="text-xs hidden" style="color:var(--muted); margin:0"></p>
-      <p id="payNoneNote" class="text-xs hidden" style="color:var(--muted); margin:0">The host has not added payment details yet. Ask them for their UPI ID or QR code.</p>
+      <p id="payNoneNote" class="text-xs hidden" style="color:var(--muted); margin:0">No QR code yet. <a href="account.html" style="color:var(--green); font-weight:700">Add your UPI ID in My Account</a> to show your QR code here.</p>
     </div>
 
     <!-- People & Reminders: add people by name + phone, see what each owes,
@@ -138,7 +137,7 @@
 
   <script type="module">
     import { auth, db, onAuthStateChanged, doc, getDoc, updateDoc } from './firebase-config.js';
-    import { el, showMsg, hideMsg, formatINR, demoBill, computeSettlement, transferText, transferKey, categoryTotals, categoryLabel, isSettled, getLocalBill, guestLoad, upsertBill, validName, validPhone, normalisePhone, upiPayLink, validUpiId } from './app-core.js';
+    import { el, showMsg, hideMsg, formatINR, demoBill, computeSettlement, transferText, transferKey, categoryTotals, categoryLabel, isSettled, getLocalBill, guestLoad, upsertBill, validName, validPhone, normalisePhone, upiPayLink, validUpiId, qrCodeImageUrl } from './app-core.js';
     import { initCoin } from './coin.js';
 
     try { initCoin('coinCanvas'); } catch (e) { /* coin failed, page still works */ }
@@ -353,26 +352,43 @@
     });
 
     // ---- How to pay ----
-    // Shows the host's QR code (with a Download button) and the host's
-    // UPI ID. The "Pay now" button is a plain UPI link (upi://pay) - one
-    // tap opens the friend's own payment app with the amount ready.
-    // No money moves inside BillBaato.
+    // Shows the host's QR code front and centre, with a Download
+    // button. The QR code is the host's uploaded QR photo when there
+    // is one, otherwise it is made from the UPI ID saved in My
+    // Account. The "Pay now" button is a plain UPI link (upi://pay) -
+    // one tap opens the friend's own payment app with the amount
+    // ready. No money moves inside BillBaato.
     function renderPay() {
       const card = document.getElementById('payCard');
       const upi = String(billData.hostUpi || '').trim();
       const qr = billData.hostQr || '';
       const hasPay = validUpiId(upi) || !!qr;
       card.classList.remove('hidden');
-      document.getElementById('payQrWrap').classList.toggle('hidden', !qr);
+      const wrap = document.getElementById('payQrWrap');
+      const img = document.getElementById('payQrImg');
+      const dl = document.getElementById('payQrDownload');
       if (qr) {
-        document.getElementById('payQrImg').src = qr;
-        document.getElementById('payQrDownload').href = qr;
+        img.src = qr;
+        dl.href = qr;
+        wrap.classList.remove('hidden');
+      } else if (validUpiId(upi)) {
+        const url = qrCodeImageUrl(upi, billData.hostName);
+        img.src = url;
+        dl.href = url;
+        wrap.classList.remove('hidden');
+      } else {
+        wrap.classList.add('hidden');
       }
-      const upiLine = document.getElementById('payUpiLine');
-      if (validUpiId(upi)) { upiLine.textContent = `Pay to: ${upi}`; upiLine.classList.remove('hidden'); }
-      else upiLine.classList.add('hidden');
       document.getElementById('payNoneNote').classList.toggle('hidden', hasPay);
     }
+    // If the made QR picture cannot load (offline), hide it and show
+    // the note instead of a broken picture.
+    document.getElementById('payQrImg').addEventListener('error', () => {
+      if (!billData || !billData.hostQr) {
+        document.getElementById('payQrWrap').classList.add('hidden');
+        document.getElementById('payNoneNote').classList.remove('hidden');
+      }
+    });
     function payButton(amount, payeeName) {
       const link = upiPayLink(billData.hostUpi, amount, payeeName);
       if (!link) return null;

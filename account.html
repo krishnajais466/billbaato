@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://www.gstatic.com https://cdn.jsdelivr.net 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; connect-src 'self' https://*.googleapis.com https://*.firebaseio.com https://*.firebaseapp.com wss://*.firebaseio.com; img-src 'self' data: https://lh3.googleusercontent.com; frame-src 'self' https://*.firebaseapp.com;">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://www.gstatic.com https://cdn.jsdelivr.net 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; connect-src 'self' https://*.googleapis.com https://*.firebaseio.com https://*.firebaseapp.com wss://*.firebaseio.com; img-src 'self' data: https://lh3.googleusercontent.com https://api.qrserver.com; frame-src 'self' https://*.firebaseapp.com;">
   <title>BillBaato - My Account</title>
   <meta name="description" content="Your BillBaato account. Your name, email and sign-in details.">
   <link rel="icon" type="image/svg+xml" href="favicon.svg">
@@ -76,6 +76,21 @@
       <button id="saveNameBtn" class="btn-primary" style="padding:13px; border-radius:14px">Save name</button>
     </section>
 
+    <!-- Your payment QR code - the one place your UPI ID is saved.
+         The QR code below is made from it, and it is the QR code your
+         friends see on the bill page. No bill page asks for a UPI ID. -->
+    <section class="dark-card rise rise-3" style="padding:24px; display:grid; gap:12px">
+      <h2 class="text-base font-extrabold" style="margin:0">Your payment QR code</h2>
+      <p class="text-xs" style="color:var(--muted); margin:0">Save your UPI ID once here. Your friends will see this QR code on the bill page and scan it to pay you.</p>
+      <input id="acctUpiId" type="text" class="field" placeholder="Your UPI ID - e.g. krishna@okhdfc" maxlength="60" autocomplete="off">
+      <button id="saveUpiBtn" class="btn-primary" style="padding:13px; border-radius:14px">Save UPI ID</button>
+      <div id="acctQrWrap" class="hidden" style="display:grid; gap:6px; justify-items:start">
+        <img id="acctQrPreview" alt="Your payment QR code" style="width:180px; height:180px; object-fit:contain; border-radius:12px; background:#fff; padding:8px">
+        <p class="text-xs" style="color:var(--muted); margin:0">This is the QR code your friends will see. Anyone with the bill link can see it.</p>
+      </div>
+      <p id="acctQrEmpty" class="text-xs" style="color:var(--muted); margin:0">No QR code yet. Save your UPI ID above to show your QR code here.</p>
+    </section>
+
     <!-- Your account -->
     <section class="dark-card rise rise-4" style="padding:24px; display:grid; gap:12px">
       <h2 class="text-base font-extrabold" style="margin:0">Your account</h2>
@@ -85,7 +100,7 @@
 
   <script type="module">
     import { auth, onAuthStateChanged, signOut, updateProfile } from './firebase-config.js';
-    import { showMsg, hideMsg, validName, profileName, profileInitial, profilePhoto, profileEmail, storedProfileName, storedProfile, saveProfileName, saveSignedInProfile } from './app-core.js';
+    import { showMsg, hideMsg, validName, profileName, profileInitial, profilePhoto, profileEmail, storedProfileName, storedProfile, saveProfileName, saveSignedInProfile, validUpiId, loadHostPay, saveHostPay, qrCodeImageUrl } from './app-core.js';
     import { initCoin } from './coin.js';
 
     const msgBox = document.getElementById('acctMsg');
@@ -200,6 +215,44 @@
       document.getElementById('acctPhone').textContent = '-';
       document.getElementById('acctUid').textContent = 'Guest - this phone only';
     }
+
+    // ---- Your payment QR code ----
+    // The UPI ID is saved on this phone only, in the same place the
+    // host page reads it from. The QR code is made from it and shown
+    // here, and the same QR code is shown on the bill page. A QR photo
+    // added on the host page is used there instead, when one is saved.
+    function renderPaymentQr() {
+      const saved = loadHostPay();
+      const input = document.getElementById('acctUpiId');
+      if (document.activeElement !== input) input.value = saved.upi || '';
+      const wrap = document.getElementById('acctQrWrap');
+      const empty = document.getElementById('acctQrEmpty');
+      if (validUpiId(saved.upi)) {
+        const who = profileName(currentUser);
+        document.getElementById('acctQrPreview').src = qrCodeImageUrl(saved.upi, who === 'Not set' ? undefined : who);
+        wrap.classList.remove('hidden');
+        empty.classList.add('hidden');
+      } else {
+        wrap.classList.add('hidden');
+        empty.classList.remove('hidden');
+      }
+    }
+    document.getElementById('acctQrPreview').addEventListener('error', () => {
+      // The made QR picture could not load (offline) - show the note
+      // instead of a broken picture.
+      document.getElementById('acctQrWrap').classList.add('hidden');
+      document.getElementById('acctQrEmpty').classList.remove('hidden');
+    });
+    document.getElementById('saveUpiBtn').addEventListener('click', () => {
+      hideMsg(msgBox);
+      const upi = document.getElementById('acctUpiId').value.trim();
+      if (upi && !validUpiId(upi)) { showMsg(msgBox, 'That UPI ID does not look right. It should look like name@bank, e.g. krishna@okhdfc.'); return; }
+      const saved = loadHostPay();
+      saveHostPay({ upi, qr: saved.qr });
+      renderPaymentQr();
+      showMsg(msgBox, upi ? 'UPI ID saved. Your QR code is shown below.' : 'UPI ID removed.', 'ok');
+    });
+    renderPaymentQr();
 
     onAuthStateChanged(auth, async (user) => {
       if (!user) {

@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://www.gstatic.com https://cdn.jsdelivr.net https://www.google.com https://www.recaptcha.net 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; connect-src 'self' https://*.googleapis.com https://*.firebaseio.com https://*.firebaseapp.com https://cdn.jsdelivr.net wss://*.firebaseio.com; img-src 'self' data:; frame-src 'self' https://*.firebaseapp.com https://www.google.com https://www.recaptcha.net; worker-src 'self' blob: https://cdn.jsdelivr.net;">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://www.gstatic.com https://cdn.jsdelivr.net https://www.google.com https://www.recaptcha.net 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; connect-src 'self' https://*.googleapis.com https://*.firebaseio.com https://*.firebaseapp.com https://cdn.jsdelivr.net wss://*.firebaseio.com; img-src 'self' data: https://api.qrserver.com; frame-src 'self' https://*.firebaseapp.com https://www.google.com https://www.recaptcha.net; worker-src 'self' blob: https://cdn.jsdelivr.net;">
   <title>BillBaato - Settle up</title>
   <meta name="description" content="Settle up on BillBaato. See who owes whom and mark payments as paid.">
   <link rel="icon" type="image/svg+xml" href="favicon.svg">
@@ -42,6 +42,16 @@
     <div id="settleMsg" class="msg msg-error hidden" role="alert"></div>
     <p class="text-sm rise rise-1" style="color:var(--muted); margin:0; line-height:1.6">How to settle up: 1. Pay with the Pay button or the QR code. 2. Then tap “Mark as paid”. Everyone who opens the bill will see it is paid. 3. Still waiting? Send a kind WhatsApp reminder.</p>
 
+    <!-- Pay by QR code - the host's QR code preview. The QR photo
+         saved with the bill is shown when there is one, otherwise the
+         QR code is made from the UPI ID saved in My Account. -->
+    <div class="dark-card rise rise-1 hidden" style="padding:24px; display:grid; gap:10px; justify-items:start" id="settleQrCard">
+      <h2 class="text-base font-extrabold" style="margin:0; justify-self:start">Pay by QR code</h2>
+      <img id="settleQrImg" alt="Host's payment QR code" style="width:180px; height:180px; object-fit:contain; border-radius:12px; background:#fff; padding:8px">
+      <p class="text-xs" style="color:var(--muted); margin:0">Scan with any payment app to pay the host.</p>
+    </div>
+    <p id="settleQrNone" class="text-xs hidden" style="color:var(--muted); margin:0">No QR code yet. <a href="account.html" style="color:var(--green); font-weight:700">Add your UPI ID in My Account</a> to show your QR code here.</p>
+
     <div class="dark-card rise rise-2" style="padding:24px; display:grid; gap:12px">
       <div style="display:flex; justify-content:space-between; align-items:center">
         <h2 class="text-base font-extrabold" style="margin:0">Settlement</h2>
@@ -53,7 +63,7 @@
 
   <script type="module">
     import { auth, db, onAuthStateChanged, doc, getDoc, updateDoc } from './firebase-config.js';
-    import { el, showMsg, hideMsg, formatINR, demoBill, computeSettlement, transferText, transferKey, getLocalBill, guestLoad, markSettled, isSettled, upsertBill, upiPayLink } from './app-core.js';
+    import { el, showMsg, hideMsg, formatINR, demoBill, computeSettlement, transferText, transferKey, getLocalBill, guestLoad, markSettled, isSettled, upsertBill, upiPayLink, validUpiId, qrCodeImageUrl } from './app-core.js';
     import { initCoin } from './coin.js';
 
     try { initCoin('coinCanvas'); } catch (e) { /* coin failed, page still works */ }
@@ -95,9 +105,38 @@
       return !!((billData.settlements || {})[transferKey(t)]) || isSettled(billData.id, t);
     }
 
+    // QR code preview: the host's QR photo when there is one,
+    // otherwise a QR code made from the UPI ID saved in My Account.
+    // The "Pay now" buttons still use the same UPI link.
+    function renderSettleQr() {
+      const card = document.getElementById('settleQrCard');
+      const none = document.getElementById('settleQrNone');
+      const upi = String(billData.hostUpi || '').trim();
+      const qr = billData.hostQr || '';
+      if (qr) {
+        document.getElementById('settleQrImg').src = qr;
+        card.classList.remove('hidden');
+        none.classList.add('hidden');
+      } else if (validUpiId(upi)) {
+        document.getElementById('settleQrImg').src = qrCodeImageUrl(upi, billData.hostName);
+        card.classList.remove('hidden');
+        none.classList.add('hidden');
+      } else {
+        card.classList.add('hidden');
+        none.classList.remove('hidden');
+      }
+    }
+    document.getElementById('settleQrImg').addEventListener('error', () => {
+      if (!billData || !billData.hostQr) {
+        document.getElementById('settleQrCard').classList.add('hidden');
+        document.getElementById('settleQrNone').classList.remove('hidden');
+      }
+    });
+
     function renderSettle() {
       document.getElementById('backToBillLink').href = `bill.html?billId=${encodeURIComponent(billData.id)}`;
       document.getElementById('settleTitle').textContent = `Who owes whom - ${formatINR(billData.totalAmount || 0)} bill`;
+      renderSettleQr();
       const { transfers } = computeSettlement(billData);
       const list = document.getElementById('settleList');
       list.textContent = '';

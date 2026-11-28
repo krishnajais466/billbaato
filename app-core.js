@@ -231,6 +231,31 @@ export function upiPayLink(upiId, amount, payeeName) {
   const q = new URLSearchParams({ pa, pn: payeeName || 'BillBaato', am, cu: 'INR', tn: 'BillBaato bill' });
   return `upi://pay?${q.toString()}`;
 }
+/* ---------- Host payment details (QR code preview) ----------
+   The host's UPI ID lives in ONE place now: My Account. It is saved
+   on this phone (localStorage) and copied onto each bill the host
+   makes, so friends see the QR code on the bill page. No bill page
+   asks anyone to type a UPI ID. The QR code itself is made from the
+   saved UPI ID as a plain picture (api.qrserver.com, a free public
+   QR picture service - no key, no account); a host-uploaded QR photo
+   is used instead when the host added one. */
+export const HOST_PAY_KEY = 'billbaato_host_pay_v1';
+export function loadHostPay() {
+  try {
+    const p = JSON.parse(localStorage.getItem(HOST_PAY_KEY) || '{}');
+    return { upi: String(p.upi || '').trim(), qr: p.qr || '' };
+  } catch { return { upi: '', qr: '' }; }
+}
+export function saveHostPay(pay) {
+  try { localStorage.setItem(HOST_PAY_KEY, JSON.stringify({ upi: String(pay.upi || '').trim(), qr: pay.qr || '' })); } catch { /* storage full - the bill still saves */ }
+}
+export function qrCodeImageUrl(upiId, payeeName) {
+  if (!validUpiId(upiId)) return '';
+  // Build the UPI link by hand and encode it ONCE for the QR service,
+  // so the QR code holds exactly "upi://pay?pa=name@bank&pn=...".
+  const link = `upi://pay?pa=${encodeURIComponent(String(upiId).trim())}&pn=${encodeURIComponent(payeeName || 'BillBaato')}&cu=INR`;
+  return `https://api.qrserver.com/v1/create-qr-code/?size=220x220&margin=8&data=${encodeURIComponent(link)}`;
+}
 export function normalisePhone(raw) {
   let v = String(raw || '').trim().replace(/[\s-]/g, '');
   if (/^\d{10}$/.test(v)) v = '+91' + v; // India default, like the original app

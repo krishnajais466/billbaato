@@ -18,9 +18,10 @@ export function el(tag, text, className) {
   return n;
 }
 
-/** Show a plain message box (no HTML injection). */
+/** Show a plain message box (no HTML injection). Empty text hides the box. */
 export function showMsg(box, text, kind = 'error') {
   if (!box) return;
+  if (!text) { hideMsg(box); return; }
   box.classList.remove('hidden', 'msg-error', 'msg-ok', 'msg-info');
   box.classList.add('msg', `msg-${kind}`);
   box.textContent = text;
@@ -77,7 +78,9 @@ export function authErrorMessage(err) {
       return 'The Google sign-in window was blocked. Signing in another way instead - please wait.';
     case 'auth/popup-closed-by-user':
     case 'auth/cancelled-popup-request':
-      return 'Google sign-in was closed. Tap the Google button again.';
+      // Closing the Google popup is not an error: show nothing at all.
+      // showMsg hides the box when the text is empty.
+      return '';
     case 'auth/account-exists-with-different-credential':
       return 'This email was used with another sign-in way. Use the way you used before.';
     case 'auth/invalid-phone-number':

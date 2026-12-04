@@ -1,0 +1,120 @@
+/* BillBaato cookie consent banner.
+   Small fixed bar at the bottom of the page. Sage theme to match
+   style.css: near-black #010201, pale sage #C6D2C6, mid sage #619B7B,
+   mint button #A8E0BC, serif headlines. Non-modal: the page stays
+   usable and scrolls normally while the banner is shown. */
+
+.cookie-banner {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 70;
+  background: var(--card, #ffffff);
+  color: var(--text, #122019);
+  border-top: 1px solid var(--card-border, rgba(1, 2, 1, 0.09));
+  box-shadow: 0 -8px 24px -14px rgba(1, 2, 1, 0.3);
+  font-family: var(--sans, 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif);
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.cookie-banner-inner {
+  max-width: 1080px;
+  margin: 0 auto;
+  padding: 14px 20px;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.cookie-banner p {
+  margin: 0;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.cookie-banner a {
+  color: var(--sage-dark, #52715f);
+  font-weight: 600;
+}
+
+.cookie-banner a:hover {
+  color: var(--ink, #010201);
+}
+
+.cookie-banner-actions {
+  display: flex;
+  gap: 8px;
+  flex: 0 0 auto;
+}
+
+.cookie-banner-actions button {
+  min-height: 40px;
+  padding: 9px 20px;
+  border-radius: 999px;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.cookie-banner-accept {
+  background: var(--mint-btn, #a8e0bc);
+  color: var(--ink, #010201);
+  border: 1px solid rgba(1, 2, 1, 0.08);
+}
+
+.cookie-banner-accept:hover {
+  background: var(--mint-btn-hover, #8fd2a6);
+}
+
+.cookie-banner-decline {
+  background: var(--card, #ffffff);
+  color: var(--text, #122019);
+  border: 1px solid var(--card-border, rgba(1, 2, 1, 0.09));
+}
+
+.cookie-banner-decline:hover {
+  background: var(--card-mint, #edf3eb);
+  border-color: rgba(98, 155, 123, 0.5);
+}
+
+body.dark .cookie-banner {
+  background: var(--card, #121a13);
+  box-shadow: 0 -8px 24px -14px rgba(0, 0, 0, 0.7);
+}
+
+body.dark .cookie-banner-decline {
+  background: #16241a;
+}
+
+body.dark .cookie-banner-decline:hover {
+  background: #1c2e21;
+}
+
+@media (max-width: 640px) {
+  .cookie-banner-inner {
+    flex-wrap: wrap;
+    gap: 12px;
+    padding: 14px 16px;
+  }
+
+  .cookie-banner p {
+    flex: 1 1 100%;
+    font-size: 13px;
+  }
+
+  .cookie-banner-actions {
+    width: 100%;
+  }
+
+  .cookie-banner-actions button {
+    flex: 1 1 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cookie-banner {
+    transition: none !important;
+  }
+}

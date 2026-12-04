@@ -8,6 +8,7 @@
   <meta name="description" content="Make a bill on BillBaato. Add friends and items or scan a receipt, then share the bill link.">
   <link rel="icon" type="image/svg+xml" href="favicon.svg">
   <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="cookie-banner.css">
   <style>
     /* Compulsory steps (28 Nov 2026): a locked step looks faded and
        cannot be tapped; the Make the bill link button stays faded
@@ -237,6 +238,28 @@
           <button id="addItemBtn" class="btn-secondary" style="padding:9px 16px; border-radius:12px; font-size:12px; font-weight:700; color:var(--sage-dark)">+ Add an item</button>
           <button id="loadExampleBtn" class="btn-secondary" style="padding:9px 16px; border-radius:12px; font-size:12px; font-weight:700">Try example items</button>
         </div>
+        <!-- Add by hand form: every part of the item is set here first -
+             name, price each, quantity, category - so nothing is fixed. -->
+        <div id="addItemForm" class="hidden" style="display:grid; gap:8px; margin-top:12px; padding:14px; border-radius:14px; background:var(--card-mint); border:1px solid var(--card-border)">
+          <p class="text-sm font-bold" style="margin:0">Add an item</p>
+          <input id="newItemName" type="text" maxlength="60" placeholder="Item name, e.g. Paneer Butter Masala" aria-label="Item name" class="field" style="width:100%; font-size:15px; padding:10px 12px">
+          <div style="display:flex; gap:8px">
+            <label style="flex:1; display:grid; gap:4px; font-size:12px; font-weight:700; color:var(--muted)">Price each (₹)
+              <input id="newItemPrice" type="number" min="1" max="1000000" placeholder="e.g. 150" aria-label="Price per item in rupees" class="field" style="width:100%; font-size:15px; padding:10px 12px">
+            </label>
+            <label style="width:100px; display:grid; gap:4px; font-size:12px; font-weight:700; color:var(--muted)">Quantity
+              <input id="newItemQty" type="number" min="1" max="100" value="1" aria-label="Quantity" class="field" style="width:100%; font-size:15px; padding:10px 12px">
+            </label>
+          </div>
+          <label style="display:grid; gap:4px; font-size:12px; font-weight:700; color:var(--muted)">Category
+            <select id="newItemCat" aria-label="Category" class="field" style="width:100%; font-size:15px; padding:10px 12px"></select>
+          </label>
+          <p id="newItemTotal" class="text-sm" style="margin:0; color:var(--sage-dark); font-weight:700">Total: ₹0</p>
+          <div style="display:flex; gap:8px">
+            <button id="newItemAddBtn" type="button" class="btn-primary" style="flex:1; padding:11px; border-radius:12px; font-size:14px">Add item</button>
+            <button id="newItemCancelBtn" type="button" class="btn-secondary" style="flex:1; padding:11px; border-radius:12px; font-size:14px; font-weight:700">Cancel</button>
+          </div>
+        </div>
         <div id="splitPreview" class="hidden" style="margin-top:16px; padding:16px; border-radius:16px; background:rgba(34,197,94,.07); border:1px solid rgba(34,197,94,.25); display:grid; gap:8px">
           <p class="text-xs font-bold uppercase" style="color:var(--green); letter-spacing:.1em; margin:0">Who owes whom</p>
           <div id="splitPreviewList" style="display:grid; gap:8px"></div>
@@ -331,7 +354,7 @@
           <p style="margin:0 0 8px">Krishna Jaiswal, first-year BSc IT student and full-stack developer, built BillBaato to make splitting bills with friends simple.</p>
           <a href="https://www.linkedin.com/in/krishna-jaiswal-it/" target="_blank" rel="noopener">LinkedIn</a>
           <a href="https://github.com/krishnajais466" target="_blank" rel="noopener">GitHub</a>
-          <a href="https://portfolio-vasai.netlify.app/" target="_blank" rel="noopener">Portfolio</a>
+          <a href="https://portfolio-vasai.vercel.app/" target="_blank" rel="noopener">Portfolio</a>
           <a href="mailto:krishnajaiswal.dev@gmail.com">krishnajaiswal.dev@gmail.com</a>
           <a href="tel:+919326862270">+91 93268 62270</a>
           <span class="contact-line">Vasai, Maharashtra, India</span>
@@ -783,6 +806,7 @@
       const extra = taxAndTipLines();
       const allItems = items.map((it) => ({
         name: it.name, price: it.price,
+        qty: it.qty || 1, unitPrice: it.unitPrice || it.price,
         category: it.category || 'food',
         claimedBy: currentMode === 'itemized' ? (it.claimedBy && it.claimedBy.length ? it.claimedBy : names) : names
       })).concat(extra.map((x) => ({ ...x, claimedBy: names })));
@@ -830,7 +854,7 @@
         // price. Now each row shows the name + price, with a clear Edit
         // button (change name and price, then Save) and a Delete button.
         const tdName = document.createElement('td'); tdName.style.padding = '10px 12px';
-        const nameText = el('span', item.name);
+        const nameText = el('span', (item.qty && item.qty > 1) ? `${item.name} × ${item.qty}` : item.name);
         nameText.style.cssText = 'color:var(--ink); font-weight:600; font-size:16px';
         tdName.appendChild(nameText);
         const tdCat = document.createElement('td'); tdCat.style.padding = '10px 12px';
@@ -841,6 +865,11 @@
         const priceText = el('strong', formatINR(Number(item.price || 0)));
         priceText.style.cssText = 'color:var(--sage-dark); font-weight:700; font-size:16px; white-space:nowrap';
         tdPrice.appendChild(priceText);
+        if (item.qty && item.qty > 1) {
+          const unitText = el('span', formatINR(Number(item.unitPrice || item.price)) + ' each');
+          unitText.style.cssText = 'display:block; color:var(--muted); font-size:12px; font-weight:400';
+          tdPrice.appendChild(unitText);
+        }
         const tdAct = document.createElement('td'); tdAct.style.cssText = 'padding:10px 12px; text-align:center';
         const actWrap = document.createElement('div');
         actWrap.style.cssText = 'display:flex; flex-direction:column; gap:6px; align-items:center';
@@ -848,7 +877,7 @@
         editBtn.type = 'button';
         editBtn.setAttribute('aria-label', 'Edit ' + item.name);
         editBtn.style.cssText = 'background:var(--card); border:1px solid var(--sage-dark); color:var(--sage-dark); font-weight:700; font-size:12px; padding:6px 12px; border-radius:10px; cursor:pointer';
-        editBtn.addEventListener('click', () => { editingIndex = index; renderItems(); });
+        editBtn.addEventListener('click', () => { closeAddItemForm(); editingIndex = index; renderItems(); });
         const delBtn = el('button', 'Delete');
         delBtn.type = 'button';
         delBtn.setAttribute('aria-label', 'Delete ' + item.name);
@@ -877,11 +906,31 @@
           editName.setAttribute('aria-label', 'Item name');
           editName.className = 'field';
           editName.style.cssText = 'width:100%; font-size:15px; padding:10px 12px';
-          const editPrice = document.createElement('input');
-          editPrice.type = 'number'; editPrice.min = '1'; editPrice.max = '1000000'; editPrice.value = item.price;
-          editPrice.setAttribute('aria-label', 'Item price in rupees');
-          editPrice.className = 'field';
-          editPrice.style.cssText = 'width:100%; font-size:15px; padding:10px 12px';
+          const editRow2 = document.createElement('div');
+          editRow2.style.cssText = 'display:flex; gap:8px';
+          const editUnit = document.createElement('input');
+          editUnit.type = 'number'; editUnit.min = '1'; editUnit.max = '1000000'; editUnit.value = item.unitPrice || item.price;
+          editUnit.setAttribute('aria-label', 'Price per item in rupees');
+          editUnit.placeholder = 'Price each (₹)';
+          editUnit.className = 'field';
+          editUnit.style.cssText = 'flex:1; font-size:15px; padding:10px 12px';
+          const editQty = document.createElement('input');
+          editQty.type = 'number'; editQty.min = '1'; editQty.max = '100'; editQty.value = item.qty || 1;
+          editQty.setAttribute('aria-label', 'Quantity');
+          editQty.placeholder = 'Qty';
+          editQty.className = 'field';
+          editQty.style.cssText = 'width:90px; font-size:15px; padding:10px 12px';
+          editRow2.append(editUnit, editQty);
+          const editTotal = el('p', '');
+          editTotal.style.cssText = 'margin:0; font-size:14px; font-weight:700; color:var(--sage-dark)';
+          const updateEditTotal = () => {
+            const u = Number(editUnit.value || 0);
+            const q = Math.max(1, Math.floor(Number(editQty.value || 1)));
+            editTotal.textContent = 'Line total: ' + formatINR(Math.round(u * q * 100) / 100);
+          };
+          editUnit.addEventListener('input', updateEditTotal);
+          editQty.addEventListener('input', updateEditTotal);
+          updateEditTotal();
           const editCat = document.createElement('select');
           editCat.setAttribute('aria-label', 'Category');
           editCat.className = 'field';
@@ -898,10 +947,13 @@
           saveBtn.className = 'btn-primary';
           saveBtn.style.cssText = 'flex:1; padding:11px; border-radius:12px; font-size:14px';
           saveBtn.addEventListener('click', () => {
-            const v = Number(editPrice.value);
-            if (!validAmount(v)) { showMsg(msgBox, 'Price must be between ₹1 and ₹10,00,000.'); return; }
+            const unit = Number(editUnit.value);
+            const q = Math.max(1, Math.floor(Number(editQty.value || 1)));
+            if (!validAmount(unit)) { showMsg(msgBox, 'Price must be between ₹1 and ₹10,00,000.'); return; }
             items[index].name = editName.value.trim().slice(0, 60) || 'Item';
-            items[index].price = v;
+            items[index].unitPrice = unit;
+            items[index].qty = q;
+            items[index].price = Math.round(unit * q * 100) / 100;
             items[index].category = editCat.value;
             editingIndex = null;
             renderItems();
@@ -912,7 +964,7 @@
           cancelBtn.style.cssText = 'flex:1; padding:11px; border-radius:12px; font-size:14px; font-weight:700';
           cancelBtn.addEventListener('click', () => { editingIndex = null; renderItems(); });
           editBtns.append(saveBtn, cancelBtn);
-          editWrap.append(editName, editPrice, editCat, editBtns);
+          editWrap.append(editName, editRow2, editTotal, editCat, editBtns);
           tdEdit.appendChild(editWrap);
           trEdit.appendChild(tdEdit);
           tbody.appendChild(trEdit);
@@ -1011,9 +1063,52 @@
     document.getElementById('addItemBtn').addEventListener('click', () => {
       if (!step1Ok()) { showMsg(msgBox, 'Add at least 2 people first.'); return; }
       if (items.length >= 100) { showMsg(msgBox, 'You can add up to 100 items per bill.'); return; }
-      items.push({ name: 'New Item', price: 100, category: 'food' });
+      openAddItemForm();
+    });
+
+    // Add by hand form: name, price each, quantity, category - all set
+    // by the user up front, instead of a fixed "New Item ₹100" that has
+    // to be edited afterwards. The line total is price each x quantity.
+    const addForm = document.getElementById('addItemForm');
+    const newName = document.getElementById('newItemName');
+    const newPrice = document.getElementById('newItemPrice');
+    const newQty = document.getElementById('newItemQty');
+    const newCat = document.getElementById('newItemCat');
+    const newTotal = document.getElementById('newItemTotal');
+    CATEGORIES.forEach((c) => {
+      const o = document.createElement('option');
+      o.value = c; o.textContent = categoryLabel(c);
+      newCat.appendChild(o);
+    });
+    function updateNewTotal() {
+      const unit = Number(newPrice.value || 0);
+      const q = Math.max(1, Math.floor(Number(newQty.value || 1)));
+      newTotal.textContent = 'Total: ' + formatINR(Math.round(unit * q * 100) / 100);
+    }
+    newPrice.addEventListener('input', updateNewTotal);
+    newQty.addEventListener('input', updateNewTotal);
+    function openAddItemForm() {
+      editingIndex = null;
+      addForm.classList.remove('hidden');
+      updateNewTotal();
+      newName.focus();
+    }
+    function closeAddItemForm() {
+      addForm.classList.add('hidden');
+      newName.value = ''; newPrice.value = ''; newQty.value = '1'; newCat.value = 'food';
+      updateNewTotal();
+    }
+    document.getElementById('newItemAddBtn').addEventListener('click', () => {
+      if (items.length >= 100) { showMsg(msgBox, 'You can add up to 100 items per bill.'); return; }
+      const unit = Number(newPrice.value);
+      const q = Math.max(1, Math.floor(Number(newQty.value || 1)));
+      if (!validAmount(unit)) { showMsg(msgBox, 'Price must be between ₹1 and ₹10,00,000.'); return; }
+      const name = newName.value.trim().slice(0, 60) || 'Item';
+      items.push({ name, price: Math.round(unit * q * 100) / 100, unitPrice: unit, qty: q, category: newCat.value || 'food' });
+      closeAddItemForm();
       renderItems();
     });
+    document.getElementById('newItemCancelBtn').addEventListener('click', closeAddItemForm);
 
     // Example items - ONLY when the user taps this button. Never auto-loaded.
     document.getElementById('loadExampleBtn').addEventListener('click', () => {
@@ -1842,7 +1937,7 @@
           btn.style.cssText = 'padding:13px; border-radius:14px; font-size:14px; font-weight:700; text-align:left';
           btn.textContent = `${formatINR(b.totalAmount || 0)} - ${(b.people || []).map((p) => p.name).join(', ')} (${(b.createdAt || '').slice(0, 10)})`;
           btn.addEventListener('click', () => {
-            items = (b.items || []).filter((it) => it.name !== 'Tax (GST 5%)' && it.name !== 'Tax (GST 12%)' && it.name !== 'Tax (GST 18%)' && it.name !== 'Tip').map((it) => ({ name: it.name, price: it.price, category: it.category || 'food', claimedBy: (b.people || []).map((p) => p.name) }));
+            items = (b.items || []).filter((it) => it.name !== 'Tax (GST 5%)' && it.name !== 'Tax (GST 12%)' && it.name !== 'Tax (GST 18%)' && it.name !== 'Tip').map((it) => ({ name: it.name, price: it.price, qty: it.qty || 1, unitPrice: it.unitPrice || it.price, category: it.category || 'food', claimedBy: (b.people || []).map((p) => p.name) }));
             document.getElementById('peopleNames').value = (b.people || []).map((p) => p.name).join(', ');
             if ((b.people || []).length >= 2) step1Done = true;
             if (b.groupId) { selectedGroupId = b.groupId; selectedGroupName = b.groupName || ''; groupPicker.value = b.groupId; }
@@ -1949,7 +2044,7 @@
       if (again) {
         sessionStorage.removeItem('bb_split_again');
         const b = JSON.parse(again);
-        items = (b.items || []).map((it) => ({ name: it.name, price: it.price, category: it.category || 'food', claimedBy: (b.people || []).map((p) => p.name) }));
+        items = (b.items || []).map((it) => ({ name: it.name, price: it.price, qty: it.qty || 1, unitPrice: it.unitPrice || it.price, category: it.category || 'food', claimedBy: (b.people || []).map((p) => p.name) }));
         document.getElementById('peopleNames').value = (b.people || []).map((p) => p.name).join(', ');
         if ((b.people || []).length >= 2) step1Done = true;
         if (b.groupId) { selectedGroupId = b.groupId; selectedGroupName = b.groupName || ''; groupPicker.value = b.groupId; }
@@ -1987,5 +2082,6 @@
       }
     })();
   </script>
+  <script src="cookie-banner.js"></script>
 </body>
 </html>

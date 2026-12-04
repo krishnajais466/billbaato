@@ -8,6 +8,7 @@
   <meta name="description" content="View your BillBaato bill. See what you owe, tick what you had, and pay the host.">
   <link rel="icon" type="image/svg+xml" href="favicon.svg">
   <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="cookie-banner.css">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Inter:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
@@ -612,7 +613,7 @@
       (billData.items || []).forEach((item) => {
         const row = document.createElement('div');
         row.style.cssText = 'display:flex; justify-content:space-between; padding:10px 0; border-bottom:1px solid rgba(255,255,255,.06); font-size:14px';
-        row.append(el('span', item.name), el('span', formatINR(item.price)));
+        row.append(el('span', (item.qty && item.qty > 1) ? item.name + ' × ' + item.qty : item.name), el('span', formatINR(item.price)));
         row.lastChild.style.cssText = 'font-weight:700; color:var(--sage-dark)';
         container.appendChild(row);
       });
@@ -702,7 +703,7 @@
       (billData.items || []).forEach((it) => {
         const row = document.createElement('div');
         row.style.cssText = 'display:flex; justify-content:space-between; padding:8px 0; border-bottom:1px solid rgba(255,255,255,.06); font-size:14px';
-        row.append(el('span', it.name), el('span', formatINR(it.price)));
+        row.append(el('span', (it.qty && it.qty > 1) ? it.name + ' × ' + it.qty : it.name), el('span', formatINR(it.price)));
         row.lastChild.style.cssText = 'font-weight:700; color:var(--sage-dark)';
         itemsBox.appendChild(row);
       });
@@ -759,7 +760,7 @@
       try {
         billData.paidClaims = billData.paidClaims || {};
         billData.paidClaims[guestName] = true;
-        if (!isGuestBill && billData.id !== 'demo') {
+        if (!isGuestBill && billData.id !== 'demo' && currentUser && billData.hostUid === currentUser.uid) {
           await updateDoc(doc(db, 'bills', billData.id), { paidClaims: billData.paidClaims });
         }
         upsertBill(billData);
@@ -809,7 +810,9 @@
           billData.paidClaims = billData.paidClaims || {};
           delete billData.paidClaims[n];
           try {
-            await updateDoc(doc(db, 'bills', billData.id), { settlements: billData.settlements, paidClaims: billData.paidClaims });
+            if (!isGuestBill && billData.id !== 'demo' && currentUser && billData.hostUid === currentUser.uid) {
+              await updateDoc(doc(db, 'bills', billData.id), { settlements: billData.settlements, paidClaims: billData.paidClaims });
+            }
           } catch { /* saved on this phone only */ }
           upsertBill(billData);
           renderBill();
@@ -863,7 +866,7 @@
           <p style="margin:0 0 8px">Krishna Jaiswal, first-year BSc IT student and full-stack developer, built BillBaato to make splitting bills with friends simple.</p>
           <a href="https://www.linkedin.com/in/krishna-jaiswal-it/" target="_blank" rel="noopener">LinkedIn</a>
           <a href="https://github.com/krishnajais466" target="_blank" rel="noopener">GitHub</a>
-          <a href="https://portfolio-vasai.netlify.app/" target="_blank" rel="noopener">Portfolio</a>
+          <a href="https://portfolio-vasai.vercel.app/" target="_blank" rel="noopener">Portfolio</a>
           <a href="mailto:krishnajaiswal.dev@gmail.com">krishnajaiswal.dev@gmail.com</a>
           <a href="tel:+919326862270">+91 93268 62270</a>
           <span class="contact-line">Vasai, Maharashtra, India</span>
@@ -875,5 +878,6 @@
       </div>
     </div>
   </footer>
+  <script src="cookie-banner.js"></script>
 </body>
 </html>
